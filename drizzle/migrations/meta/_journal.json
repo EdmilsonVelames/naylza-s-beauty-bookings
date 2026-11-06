@@ -169,6 +169,13 @@
       "when": 1792507437838,
       "tag": "0023_home_content",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793982066303,
+      "tag": "0024_package_auto_schedule",
+      "breakpoints": true
     }
   ]
 }

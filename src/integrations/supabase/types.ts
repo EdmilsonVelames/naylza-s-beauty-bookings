@@ -803,6 +803,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      schedule_package_followups: {
+        Args: { _appointment: string }
+        Returns: number
+      }
       set_deposit_required: { Args: { _value: boolean }; Returns: undefined }
       set_professional_hours: {
         Args: {

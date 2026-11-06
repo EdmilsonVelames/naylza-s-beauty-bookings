@@ -55,6 +55,7 @@ function Checkout() {
           startsAt: draft.startsAt,
           formatName: draft.formatName ?? "",
           clientPackageId: draft.clientPackageId,
+          autoSchedule: draft.autoSchedule,
         },
       });
       window.location.href = res.url;

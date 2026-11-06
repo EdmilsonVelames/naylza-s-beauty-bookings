@@ -14,7 +14,7 @@ function resolveOrigin() {
   return clean;
 }
 
-type StartInput = { serviceId: string; professionalId: string; startsAt: string; formatName?: string; clientPackageId?: string | undefined };
+type StartInput = { serviceId: string; professionalId: string; startsAt: string; formatName?: string; clientPackageId?: string | undefined; autoSchedule?: boolean | undefined };
 
 export const getMyDepositRequired = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -107,6 +107,7 @@ export const startDepositCheckout = createServerFn({ method: "POST" })
         .select("id")
         .single();
       if (pkError || !pk) throw new Error("Não foi possível reservar o horário.");
+      if (data.autoSchedule) await supabase.rpc("schedule_package_followups", { _appointment: pk.id });
       return { url: `/confirmation?id=${pk.id}`, appointmentId: pk.id };
     }
 

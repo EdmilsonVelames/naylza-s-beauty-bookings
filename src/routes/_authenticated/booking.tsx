@@ -254,6 +254,7 @@ function Booking() {
   const { data: myPackages } = useClientPackages(pkgOwner);
   const pkg = service ? activePackageFor(myPackages, service.id) : undefined;
   const [usePkg, setUsePkg] = useState(true);
+  const [autoPkg, setAutoPkg] = useState(true);
   const pkgItem = pkg?.items.find((i) => i.serviceId === service?.id);
   const usingPkg = Boolean(pkg && usePkg);
   const professional = professionals?.find((p) => p.id === professionalId);
@@ -293,7 +294,7 @@ function Booking() {
         return;
       }
     }
-    const { error } = await supabase.from("appointments").insert({
+    const { data: created, error } = await supabase.from("appointments").insert({
       user_id: targetId,
       guest_name: "",
       guest_phone: "",
@@ -307,7 +308,11 @@ function Booking() {
       payment_method: usingPkg ? "pacote" : "salao",
       status: "confirmed",
       client_package_id: usingPkg && clientMode === "registered" ? pkg!.id : null,
-    });
+    }).select("id").single();
+    if (!error && created && usingPkg && autoPkg && clientMode === "registered") {
+      const { data: n } = await supabase.rpc("schedule_package_followups", { _appointment: created.id });
+      if (n) toast.success(`${n} sessões do pacote agendadas automaticamente.`);
+    }
     setSaving(false);
     if (error) {
       toast.error(
@@ -339,6 +344,7 @@ function Booking() {
       serviceName: service.name,
       priceCents: usingPkg ? 0 : priceOf(service, toIsoSlot(day, time)).price,
       clientPackageId: usingPkg ? pkg!.id : undefined,
+      autoSchedule: usingPkg && autoPkg,
       professionalId: professional.id,
       professionalName: professional.name,
       startsAt: toIsoSlot(day, time),
@@ -663,6 +669,12 @@ function Booking() {
             <input type="checkbox" checked={usePkg} onChange={(e) => setUsePkg(e.target.checked)} />
             Usar o pacote neste agendamento
           </label>
+          {usePkg ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={autoPkg} onChange={(e) => setAutoPkg(e.target.checked)} />
+              Agendar automaticamente as próximas sessões do pacote (no mesmo horário, respeitando o intervalo de cada procedimento)
+            </label>
+          ) : null}
         </section>
       ) : null}
 

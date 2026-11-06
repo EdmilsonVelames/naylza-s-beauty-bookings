@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Star, MapPin, Clock, Instagram, MessageCircle, CalendarCheck, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SalonLogoIcon } from "@/lib/logo-icons";
+import { ThemeToggle } from "@/lib/theme";
 import { DEFAULT_HOME, HomeImg, useHomeContent } from "@/lib/home-content";
 import { BeforeAfterSection, Carousel, GallerySection, LocationSection, PillarsSection, ServicesSection, Stats } from "@/components/HomeSections";
 
@@ -48,7 +49,10 @@ function Landing() {
             </span>
             <span className="font-display text-lg font-semibold">Studio Naylza Reis</span>
           </div>
-          <Button asChild size="sm"><Link to="/entrar">Entrar / Agendar</Link></Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button asChild size="sm"><Link to="/entrar">Entrar / Agendar</Link></Button>
+          </div>
         </div>
       </header>
 

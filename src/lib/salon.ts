@@ -98,6 +98,7 @@ export type BookingDraft = {
   startsAt: string;
   formatName?: string;
   clientPackageId?: string | undefined;
+  autoSchedule?: boolean | undefined;
 };
 
 const KEY = "naylza.booking.draft";

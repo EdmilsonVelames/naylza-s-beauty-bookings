@@ -30,7 +30,7 @@ export function themeVars(primary: string, accent: string): Record<string, strin
 export function ThemeApplier() {
   const { data } = useSalonSettings();
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", localStorage.getItem(MODE_KEY) === "dark");
+    document.documentElement.classList.toggle("dark", localStorage.getItem(MODE_KEY) !== "light");
   }, []);
   useEffect(() => {
     const root = document.documentElement;

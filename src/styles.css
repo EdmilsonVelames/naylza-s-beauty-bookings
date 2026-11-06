@@ -83,6 +83,7 @@
 }
 
 .dark {
+  --gradient-soft: linear-gradient(160deg, color-mix(in oklch, var(--background) 92%, white) 0%, var(--background) 100%);
   --background: oklch(0.21 0.022 35);
   --foreground: oklch(0.96 0.01 82);
   --card: oklch(0.26 0.026 33);
