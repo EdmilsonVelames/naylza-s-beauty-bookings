@@ -155,7 +155,7 @@ function Landing() {
             <h3 className="flex items-center gap-2 font-semibold"><CalendarCheck className="size-4 text-primary" />Contato</h3>
             <div className="mt-2 flex flex-col gap-1 text-sm">
               <a href={WHATSAPP} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-primary hover:underline"><MessageCircle className="size-4" />(13) 99807-1897</a>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-primary hover:underline"><Instagram className="size-4" />Instagram</a>
+              <a href="https://www.instagram.com/studio_naylzareis" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-primary hover:underline"><Instagram className="size-4" />Instagram</a>
             </div>
           </div>
         </div>
