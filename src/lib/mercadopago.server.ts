@@ -21,6 +21,7 @@ export async function createPreference(input: PreferenceInput) {
     headers: {
       Authorization: `Bearer ${token()}`,
       "Content-Type": "application/json",
+      "X-Idempotency-Key": input.externalReference,
     },
     body: JSON.stringify({
       items: [
@@ -57,13 +58,21 @@ export async function createPreference(input: PreferenceInput) {
   return { id: body.id ?? "", initPoint: body.init_point };
 }
 
+export async function getPreference(id: string) {
+  const response = await fetch(`${API}/checkout/preferences/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token()}` } });
+  if (!response.ok) throw new Error("Não foi possível recuperar o pagamento.");
+  const body = await response.json() as { id: string; init_point?: string };
+  if (!body.init_point) throw new Error("Pagamento sem link de acesso.");
+  return { id: body.id, initPoint: body.init_point };
+}
+
 export async function getPayment(paymentId: string) {
   const res = await fetch(`${API}/v1/payments/${paymentId}`, {
     headers: { Authorization: `Bearer ${token()}` },
   });
   if (!res.ok) {
     console.error("Mercado Pago payment lookup failed", res.status);
-    return null;
+    throw new Error("Não foi possível consultar o pagamento.");
   }
   return (await res.json()) as {
     id: number;

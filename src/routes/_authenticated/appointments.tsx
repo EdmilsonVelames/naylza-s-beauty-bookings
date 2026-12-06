@@ -31,7 +31,7 @@ const FILTERS = [
 ];
 
 function Appointments() {
-  const { data, isLoading } = useAppointments();
+  const { data, isLoading, error, refetch } = useAppointments();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState("all");
   const [busy, setBusy] = useState<string | null>(null);
@@ -50,7 +50,7 @@ function Appointments() {
       toast.error("Não foi possível cancelar.");
       return;
     }
-    toast.success("Agendamento cancelado. O reembolso do sinal foi solicitado.");
+    toast.success("Agendamento cancelado. Para tratar de valores já pagos, fale com o salão.");
     queryClient.invalidateQueries({ queryKey: ["appointments"] });
   }
 
@@ -87,7 +87,7 @@ function Appointments() {
         ))}
       </div>
 
-      {isLoading ? (
+      {error ? <div role="alert"><p>Não foi possível carregar seus agendamentos.</p><Button onClick={() => void refetch()}>Tentar novamente</Button></div> : isLoading ? (
         <p className="text-sm text-muted-foreground">Carregando…</p>
       ) : list.length === 0 ? (
         <p className="surface-card p-6 text-sm text-muted-foreground">

@@ -176,6 +176,13 @@
       "when": 1793982066303,
       "tag": "0024_package_auto_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796535555111,
+      "tag": "0025_booking_payment_integrity",
+      "breakpoints": true
     }
   ]
 }

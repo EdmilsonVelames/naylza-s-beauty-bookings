@@ -32,47 +32,14 @@ async function handle(request: Request) {
     .maybeSingle();
   if (!row) return new Response("ok");
 
-  const approved = payment.status === "approved";
-  if (row.status === "approved" || !approved) {
-    await supabaseAdmin
-      .from("payments")
-      .update({
-        status: payment.status,
-        provider_payment_id: String(payment.id),
-        payment_method: payment.payment_method_id ?? "",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", row.id);
-    return new Response("ok");
+  const { error } = await supabaseAdmin.rpc("finalize_provider_payment", {
+    _payment: row.id, _provider_id: String(payment.id), _status: payment.status,
+    _amount: Math.round((payment.transaction_amount ?? 0) * 100), _method: payment.payment_method_id ?? "mercadopago",
+  });
+  if (error) {
+    console.error("Payment finalization failed", error.code);
+    return new Response("Payment processing failed", { status: 503 });
   }
-
-  await supabaseAdmin
-    .from("payments")
-    .update({
-      status: "approved",
-      provider_payment_id: String(payment.id),
-      payment_method: payment.payment_method_id ?? "",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", row.id);
-
-  const { data: appointment } = await supabaseAdmin
-    .from("appointments")
-    .select("id, total_cents, paid_cents")
-    .eq("id", row.appointment_id)
-    .single();
-  if (!appointment) return new Response("ok");
-
-  const paid = Math.min(appointment.paid_cents + row.amount_cents, appointment.total_cents);
-  await supabaseAdmin
-    .from("appointments")
-    .update({
-      paid_cents: paid,
-      status: paid >= appointment.total_cents ? "paid" : "confirmed",
-      payment_method: payment.payment_method_id ?? "mercadopago",
-    })
-    .eq("id", appointment.id);
-
   return new Response("ok");
 }
 

@@ -10,6 +10,7 @@ export function formatDateTime(iso: string) {
     month: "long",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "America/Sao_Paulo",
   });
 }
 
@@ -75,17 +76,13 @@ export function overlaps(startMs: number, durationMin: number, busy: Busy[]) {
 }
 
 export function toIsoSlot(day: Date, time: string) {
-  const [h, m] = time.split(":").map(Number);
-  const d = new Date(day);
-  d.setHours(h ?? 0, m ?? 0, 0, 0);
-  return d.toISOString();
+  if (!/^\d{2}:\d{2}$/.test(time) || minutesOf(time) >= 1440) throw new Error("Horário inválido.");
+  return new Date(`${dayKey(day)}T${time}:00-03:00`).toISOString();
 }
 
 export function sameDayRange(day: Date) {
-  const start = new Date(day);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(day);
-  end.setHours(23, 59, 59, 999);
+  const start = new Date(`${dayKey(day)}T00:00:00-03:00`);
+  const end = new Date(start.getTime() + 86400000 - 1);
   return { start: start.toISOString(), end: end.toISOString() };
 }
 
@@ -99,18 +96,24 @@ export type BookingDraft = {
   formatName?: string;
   clientPackageId?: string | undefined;
   autoSchedule?: boolean | undefined;
+  checkoutKey?: string;
 };
 
 const KEY = "naylza.booking.draft";
 
 export function saveDraft(draft: BookingDraft) {
-  sessionStorage.setItem(KEY, JSON.stringify(draft));
+  sessionStorage.setItem(KEY, JSON.stringify({ ...draft, checkoutKey: draft.checkoutKey ?? crypto.randomUUID() }));
 }
 
 export function readDraft(): BookingDraft | null {
   if (typeof window === "undefined") return null;
-  const raw = sessionStorage.getItem(KEY);
-  return raw ? (JSON.parse(raw) as BookingDraft) : null;
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as BookingDraft;
+    if (!parsed.serviceId || !parsed.professionalId || !Number.isFinite(Date.parse(parsed.startsAt))) return null;
+    return parsed;
+  } catch { return null; }
 }
 
 export function clearDraft() {
@@ -125,7 +128,7 @@ export function statusLabel(a: { status: string; paid_cents: number; total_cents
 
 export const STATUS_LABEL: Record<string, string> = {
   pending: "Aguardando pagamento",
-  confirmed: "Confirmado (50% pago)",
+  confirmed: "Confirmado (sinal pago)",
   paid: "Totalmente pago",
   cancelled: "Cancelado",
 };
@@ -139,13 +142,13 @@ type ProHours = {
 
 /** Working hours for a professional: her own when set, otherwise the salon's. */
 export function hoursFor(pro: ProHours | null | undefined, salon: SalonHours): SalonHours {
-  const own = Boolean(pro?.open_time && pro?.close_time);
+  const own = pro?.open_time && pro.close_time ? pro : null;
   return {
     ...salon,
-    open_time: own ? pro!.open_time! : salon.open_time,
-    close_time: own ? pro!.close_time! : salon.close_time,
-    break_start: own ? (pro!.break_start ?? "") : salon.break_start,
-    break_end: own ? (pro!.break_end ?? "") : salon.break_end,
+    open_time: own?.open_time ?? salon.open_time,
+    close_time: own?.close_time ?? salon.close_time,
+    break_start: own ? (own.break_start ?? "") : salon.break_start,
+    break_end: own ? (own.break_end ?? "") : salon.break_end,
   };
 }
 

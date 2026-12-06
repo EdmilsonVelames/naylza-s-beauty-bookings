@@ -12,9 +12,9 @@ export const Route = createFileRoute("/_authenticated/checkout")({
   head: () => ({
     meta: [
       { title: "Pagamento antecipado — Salão Naylza Reis" },
-      { name: "description", content: "Pague 50% do valor e confirme sua reserva." },
+      { name: "description", content: "Confira o valor antecipado e confirme sua reserva." },
       { property: "og:title", content: "Pagamento antecipado — Salão Naylza Reis" },
-      { property: "og:description", content: "Pague 50% do valor e confirme sua reserva." },
+      { property: "og:description", content: "Confira o valor antecipado e confirme sua reserva." },
     ],
   }),
   component: Checkout,
@@ -27,7 +27,7 @@ function Checkout() {
   const [loading, setLoading] = useState(false);
   const { data: settings } = useSalonSettings();
   const getRequired = useServerFn(getMyDepositRequired);
-  const { data: req } = useQuery({ queryKey: ["my-deposit-required"], queryFn: () => getRequired() });
+  const { data: req, error: reqError, refetch } = useQuery({ queryKey: ["my-deposit-required"], queryFn: () => getRequired() });
   const percent = req?.percent ?? settings?.deposit_percent ?? DEFAULT_DEPOSIT_PERCENT;
   const needsDeposit = (req?.required ?? true) && !draft?.clientPackageId;
 
@@ -41,6 +41,7 @@ function Checkout() {
   }, [navigate]);
 
   if (!draft) return null;
+  if (reqError) return <div role="alert"><p>Não foi possível consultar as condições de pagamento.</p><Button onClick={() => void refetch()}>Tentar novamente</Button></div>;
 
   const deposit = depositFor(draft.priceCents, percent);
 
@@ -56,8 +57,10 @@ function Checkout() {
           formatName: draft.formatName ?? "",
           clientPackageId: draft.clientPackageId,
           autoSchedule: draft.autoSchedule,
+          checkoutKey: draft.checkoutKey,
         },
       });
+      if ("warning" in res && res.warning) toast.warning(res.warning);
       window.location.href = res.url;
     } catch (e) {
       setLoading(false);
@@ -117,7 +120,7 @@ function Checkout() {
           O pagamento é feito pelo Mercado Pago, com Pix, cartão de crédito ou débito. Você será
           levada para uma página segura e volta para a confirmação em seguida.
         </p>
-        <Button className="w-full sm:w-auto" disabled={loading} onClick={pay}>
+        <Button className="w-full sm:w-auto" disabled={loading || !req} onClick={pay}>
           {loading ? "Abrindo pagamento…" : `Pagar ${percent}% (${formatBRL(deposit)})`}
         </Button>
       </section>

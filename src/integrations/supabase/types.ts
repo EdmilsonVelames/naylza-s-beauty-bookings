@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       appointments: {
         Row: {
+          checkout_key: string | null
           client_package_id: string | null
           created_at: string
           created_by: string | null
@@ -26,6 +27,7 @@ export type Database = {
           paid_cents: number
           payment_method: string
           professional_id: string
+          reminder_claimed_at: string | null
           reminder_error: string | null
           reminder_message_id: string | null
           reminder_sent_at: string | null
@@ -37,6 +39,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          checkout_key?: string | null
           client_package_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -47,6 +50,7 @@ export type Database = {
           paid_cents?: number
           payment_method?: string
           professional_id: string
+          reminder_claimed_at?: string | null
           reminder_error?: string | null
           reminder_message_id?: string | null
           reminder_sent_at?: string | null
@@ -57,6 +61,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          checkout_key?: string | null
           client_package_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -67,6 +72,7 @@ export type Database = {
           paid_cents?: number
           payment_method?: string
           professional_id?: string
+          reminder_claimed_at?: string | null
           reminder_error?: string | null
           reminder_message_id?: string | null
           reminder_sent_at?: string | null
@@ -267,13 +273,16 @@ export type Database = {
         Row: {
           amount_cents: number
           appointment_id: string
+          checkout_url: string | null
           created_at: string
           id: string
           kind: string
           payment_method: string
           preference_id: string | null
+          processing_started_at: string | null
           provider: string
           provider_payment_id: string | null
+          reconciliation_required: boolean
           status: string
           updated_at: string
           user_id: string
@@ -282,13 +291,16 @@ export type Database = {
         Insert: {
           amount_cents: number
           appointment_id: string
+          checkout_url?: string | null
           created_at?: string
           id?: string
           kind?: string
           payment_method?: string
           preference_id?: string | null
+          processing_started_at?: string | null
           provider?: string
           provider_payment_id?: string | null
+          reconciliation_required?: boolean
           status?: string
           updated_at?: string
           user_id: string
@@ -296,13 +308,16 @@ export type Database = {
         Update: {
           amount_cents?: number
           appointment_id?: string
+          checkout_url?: string | null
           created_at?: string
           id?: string
           kind?: string
           payment_method?: string
           preference_id?: string | null
+          processing_started_at?: string | null
           provider?: string
           provider_payment_id?: string | null
+          reconciliation_required?: boolean
           status?: string
           updated_at?: string
           user_id?: string
@@ -792,12 +807,64 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      booking_available: {
+        Args: {
+          _exclude?: string
+          _professional: string
+          _service: string
+          _start: string
+        }
+        Returns: boolean
+      }
+      booking_busy: {
+        Args: { _from: string; _professional: string; _to: string }
+        Returns: {
+          ends_at: string
+          starts_at: string
+        }[]
+      }
+      claim_balance_checkout: {
+        Args: { _appointment: string }
+        Returns: {
+          amount_cents: number
+          appointment_id: string
+          checkout_url: string | null
+          created_at: string
+          id: string
+          kind: string
+          payment_method: string
+          preference_id: string | null
+          processing_started_at: string | null
+          provider: string
+          provider_payment_id: string | null
+          reconciliation_required: boolean
+          status: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "payments"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       confirm_deposit_manual: {
         Args: { _appointment_id: string; _method: string }
         Returns: undefined
       }
       deposit_percent_for: { Args: { _user_id: string }; Returns: number }
       deposit_required_for: { Args: { _user_id: string }; Returns: boolean }
+      finalize_provider_payment: {
+        Args: {
+          _amount: number
+          _method: string
+          _payment: string
+          _provider_id: string
+          _status: string
+        }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

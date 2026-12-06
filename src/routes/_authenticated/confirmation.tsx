@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { clearDraft, formatBRL, formatDateTime } from "@/lib/salon";
+import { confirmationState } from "@/lib/booking-state";
 
 type Search = { id?: string | undefined };
 
@@ -15,9 +16,9 @@ export const Route = createFileRoute("/_authenticated/confirmation")({
   head: () => ({
     meta: [
       { title: "Agendamento confirmado — Salão Naylza Reis" },
-      { name: "description", content: "Sua reserva foi confirmada com o sinal de 50%." },
+      { name: "description", content: "Confira o estado da sua reserva e os valores do atendimento." },
       { property: "og:title", content: "Agendamento confirmado — Salão Naylza Reis" },
-      { property: "og:description", content: "Sua reserva foi confirmada com o sinal de 50%." },
+      { property: "og:description", content: "Confira o estado da sua reserva e os valores do atendimento." },
     ],
   }),
   component: Confirmation,
@@ -30,23 +31,27 @@ function Confirmation() {
     clearDraft();
   }, []);
 
-  const { data } = useQuery({
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["appointment", id],
     enabled: Boolean(id),
     refetchInterval: (query) =>
-      (query.state.data as { paid_cents?: number } | undefined)?.paid_cents ? false : 4000,
+      query.state.data?.status === "pending" ? 4000 : false,
     queryFn: async () => {
+      if (!id) throw new Error("Reserva não informada.");
       const { data, error } = await supabase
         .from("appointments")
         .select("*, services(name), professionals(name)")
-        .eq("id", id!)
+        .eq("id", id)
         .single();
       if (error) throw error;
       return data;
     },
   });
 
-  const awaiting = !data || data.paid_cents === 0;
+  const state = confirmationState(data);
+  if (!id || error) return <div className="space-y-4"><p role="alert">Não foi possível consultar a reserva.</p><Button onClick={() => void refetch()}>Tentar novamente</Button><Button asChild variant="outline"><Link to="/appointments">Meus agendamentos</Link></Button></div>;
+  if (isLoading) return <p>Carregando reserva…</p>;
+  const awaiting = state === "pending";
 
   return (
     <div className="mx-auto max-w-lg text-center">
@@ -54,12 +59,12 @@ function Confirmation() {
         <CheckCircle2 className="size-10" />
       </div>
       <h1 className="mt-6 font-display text-4xl">
-        {awaiting ? "Quase lá!" : "Agendamento confirmado!"}
+        {state === "cancelled" ? "Agendamento cancelado" : awaiting ? "Quase lá!" : "Agendamento confirmado!"}
       </h1>
       <p className="mt-2 text-muted-foreground">
-        {awaiting
+        {state === "cancelled" ? "Esta reserva foi cancelada. Fale com o salão sobre pagamentos já realizados." : awaiting
           ? "Assim que o Mercado Pago confirmar o pagamento, sua reserva fica confirmada. Esta página atualiza sozinha."
-          : "Recebemos seu pagamento antecipado. Te esperamos no salão."}
+          : data?.payment_method === "pacote" ? "Sessão reservada com seu pacote. Te esperamos no salão." : data?.paid_cents ? "Pagamento recebido. Te esperamos no salão." : "Seu horário está reservado. O pagamento será feito no salão."}
       </p>
 
 
@@ -68,7 +73,7 @@ function Confirmation() {
           <Row label="Serviço" value={data.services?.name ?? ""} />
           <Row label="Profissional" value={data.professionals?.name ?? ""} />
           <Row label="Data e hora" value={formatDateTime(data.starts_at)} />
-          <Row label="Valor pago (50%)" value={formatBRL(data.paid_cents)} />
+          <Row label="Valor pago" value={formatBRL(data.paid_cents)} />
           <Row
             label="Valor restante"
             value={formatBRL(data.total_cents - data.paid_cents)}

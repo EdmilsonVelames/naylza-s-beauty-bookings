@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // Mercado Pago só aceita URLs públicas para retorno e notificação.
@@ -14,19 +15,21 @@ function resolveOrigin() {
   return clean;
 }
 
-type StartInput = { serviceId: string; professionalId: string; startsAt: string; formatName?: string; clientPackageId?: string | undefined; autoSchedule?: boolean | undefined };
+type StartInput = { serviceId: string; professionalId: string; startsAt: string; formatName?: string; clientPackageId?: string | undefined; autoSchedule?: boolean | undefined; checkoutKey?: string | undefined };
 
 export const getMyDepositRequired = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data } = await context.supabase.rpc("deposit_required_for", { _user_id: context.userId });
-    const { data: pct } = await context.supabase.rpc("deposit_percent_for", { _user_id: context.userId });
+    const { data, error } = await context.supabase.rpc("deposit_required_for", { _user_id: context.userId });
+    if (error) throw error;
+    const { data: pct, error: pctError } = await context.supabase.rpc("deposit_percent_for", { _user_id: context.userId });
+    if (pctError) throw pctError;
     return { required: data !== false, percent: typeof pct === "number" ? pct : null };
   });
 
 export const startDepositCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: StartInput) => data)
+  .inputValidator((data: StartInput) => z.object({ serviceId: z.string().uuid(), professionalId: z.string().uuid(), startsAt: z.string().datetime({ offset: true }), formatName: z.string().max(80).optional(), clientPackageId: z.string().uuid().optional(), autoSchedule: z.boolean().optional(), checkoutKey: z.string().uuid().optional() }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const origin = resolveOrigin();
@@ -38,51 +41,22 @@ export const startDepositCheckout = createServerFn({ method: "POST" })
       .single();
     if (serviceError || !service) throw new Error("Serviço não encontrado.");
 
-    // Confere se o horário ainda está livre, considerando a duração dos serviços.
-    const startMs = new Date(data.startsAt).getTime();
-    const endMs = startMs + service.duration_min * 60_000;
-    const windowStart = new Date(startMs - 8 * 60 * 60_000).toISOString();
-    const windowEnd = new Date(endMs + 60_000).toISOString();
-    const { data: sameDay } = await supabase
-      .from("appointments")
-      .select("starts_at, status, created_at, services(duration_min)")
-      .eq("professional_id", data.professionalId)
-      .neq("status", "cancelled")
-      .gte("starts_at", windowStart)
-      .lte("starts_at", windowEnd);
-    const now = Date.now();
-    const conflict = (sameDay ?? []).some((a) => {
-      if (a.status === "pending" && now - new Date(a.created_at).getTime() >= 20 * 60_000)
-        return false;
-      const s = new Date(a.starts_at).getTime();
-      const e = s + (a.services?.duration_min ?? 30) * 60_000;
-      return startMs < e && endMs > s;
-    });
-    if (conflict) throw new Error("Este horário acabou de ser reservado. Escolha outro.");
-
-    const { data: promos } = await supabase.from("promotions").select("*").eq("active", true);
+    const { data: promos, error: promoError } = await supabase.from("promotions").select("*").eq("active", true);
+    if (promoError) throw promoError;
     const { bestPrice } = await import("@/lib/promotions");
     service.price_cents = bestPrice(promos, service.id, service.price_cents, data.startsAt).price;
 
-    const { data: pctData } = await supabase.rpc("deposit_percent_for", { _user_id: userId });
+    const { data: pctData, error: percentError } = await supabase.rpc("deposit_percent_for", { _user_id: userId });
+    if (percentError) throw percentError;
     const percent = typeof pctData === "number" ? pctData : 50;
     const deposit = Math.round((service.price_cents * percent) / 100);
 
-    // Libera reservas pendentes que expiraram nesse mesmo horário.
-    const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
-    await admin
-      .from("appointments")
-      .update({ status: "cancelled" })
-      .eq("professional_id", data.professionalId)
-      .eq("starts_at", data.startsAt)
-      .eq("status", "pending")
-      .lt("created_at", new Date(now - 20 * 60_000).toISOString());
-
     if (data.clientPackageId) {
-      const { data: left } = await supabase.rpc("package_remaining", {
+      const { data: left, error: leftError } = await supabase.rpc("package_remaining", {
         _cp: data.clientPackageId,
         _service: data.serviceId,
       });
+      if (leftError) throw leftError;
       const { data: cp } = await supabase
         .from("client_packages")
         .select("id, user_id")
@@ -107,12 +81,16 @@ export const startDepositCheckout = createServerFn({ method: "POST" })
         .select("id")
         .single();
       if (pkError || !pk) throw new Error("Não foi possível reservar o horário.");
-      if (data.autoSchedule) await supabase.rpc("schedule_package_followups", { _appointment: pk.id });
+      if (data.autoSchedule) {
+        const { error: followupError } = await supabase.rpc("schedule_package_followups", { _appointment: pk.id });
+        if (followupError) return { url: `/confirmation?id=${pk.id}`, appointmentId: pk.id, warning: "A primeira sessão foi reservada, mas não foi possível agendar as próximas. Fale com o salão." };
+      }
       return { url: `/confirmation?id=${pk.id}`, appointmentId: pk.id };
     }
 
-    const { data: needsDeposit } = await supabase.rpc("deposit_required_for", { _user_id: userId });
-    if (needsDeposit === false) {
+    const { data: needsDeposit, error: requiredError } = await supabase.rpc("deposit_required_for", { _user_id: userId });
+    if (requiredError) throw requiredError;
+    if (needsDeposit === false || deposit === 0) {
       const { data: free, error: freeError } = await supabase
         .from("appointments")
         .insert({
@@ -132,58 +110,48 @@ export const startDepositCheckout = createServerFn({ method: "POST" })
       return { url: `/confirmation?id=${free.id}`, appointmentId: free.id };
     }
 
-    const { data: appointment, error: apptError } = await supabase
-      .from("appointments")
-      .insert({
-        user_id: userId,
-        service_id: data.serviceId,
-        professional_id: data.professionalId,
-        starts_at: data.startsAt,
-        total_cents: service.price_cents,
-        format_name: (data.formatName ?? "").slice(0, 80),
-        paid_cents: 0,
-        payment_method: "mercadopago",
-        status: "pending",
-      })
-      .select("id")
-      .single();
-    if (apptError || !appointment) throw new Error("Não foi possível reservar o horário.");
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: payment, error: payError } = await supabaseAdmin
-      .from("payments")
-      .insert({
-        appointment_id: appointment.id,
-        user_id: userId,
-        kind: "deposit",
-        amount_cents: deposit,
-        status: "pending",
-      })
-      .select("id")
-      .single();
-    if (payError || !payment) throw new Error("Não foi possível iniciar o pagamento.");
-
-    const { createPreference } = await import("./mercadopago.server");
-    const pref = await createPreference({
-      title: `Sinal ${percent}% — ${service.name}`,
-      amountCents: deposit,
-      externalReference: payment.id,
-      origin,
-      backUrl: `${origin}/confirmation?id=${appointment.id}`,
-      payerEmail: context.claims?.email as string | undefined,
-    });
-
-    await supabaseAdmin
-      .from("payments")
-      .update({ preference_id: pref.id })
-      .eq("id", payment.id);
-
-    return { url: pref.initPoint, appointmentId: appointment.id };
+    const existing = data.checkoutKey ? await supabase.from("appointments").select("id, status").eq("checkout_key", data.checkoutKey).eq("user_id", userId).maybeSingle() : null;
+    if (existing?.error) throw existing.error;
+    if (existing?.data?.status === "cancelled") throw new Error("Esta reserva foi cancelada. Escolha novamente o horário.");
+    const result = existing?.data ? { data: existing.data, error: null } : await supabase.from("appointments").insert({
+      user_id: userId, service_id: data.serviceId, professional_id: data.professionalId,
+      starts_at: data.startsAt, total_cents: service.price_cents, format_name: data.formatName ?? "",
+      paid_cents: 0, payment_method: "mercadopago", status: "pending", checkout_key: data.checkoutKey ?? null,
+    }).select("id, status").single();
+    if (result.error || !result.data) throw new Error(result.error?.message ?? "Não foi possível reservar o horário.");
+    const appointment = result.data;
+    if (appointment.status !== "pending") return { url: `/confirmation?id=${appointment.id}`, appointmentId: appointment.id };
+    const { data: prior, error: priorError } = await supabaseAdmin.from("payments").select("*").eq("appointment_id", appointment.id).eq("kind", "deposit").eq("status", "pending").maybeSingle();
+    if (priorError) throw priorError;
+    const paymentResult = prior ? { data: prior, error: null } : await supabaseAdmin.from("payments").insert({ appointment_id: appointment.id, user_id: userId, kind: "deposit", amount_cents: deposit, status: "pending" }).select("*").single();
+    if (paymentResult.error || !paymentResult.data) throw new Error("Não foi possível iniciar o pagamento. Sua reserva pode ser retomada nesta tela.");
+    const url = await preparePayment(paymentResult.data, `Sinal ${percent}% — ${service.name}`, `${origin}/confirmation?id=${appointment.id}`, origin, typeof context.claims.email === "string" ? context.claims.email : undefined);
+    return { url, appointmentId: appointment.id };
   });
+
+async function preparePayment(payment: { id: string; amount_cents: number; checkout_url: string | null; preference_id: string | null }, title: string, backUrl: string, origin: string, email?: string) {
+  if (payment.checkout_url) return payment.checkout_url;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: claimed, error: claimError } = await supabaseAdmin.from("payments").update({ processing_started_at: new Date().toISOString() }).eq("id", payment.id).is("processing_started_at", null).select("id").maybeSingle();
+  if (claimError) throw claimError;
+  if (!claimed) throw new Error("O pagamento está sendo preparado. Aguarde alguns segundos e tente novamente.");
+  try {
+    const { createPreference, getPreference } = await import("./mercadopago.server");
+    const pref = payment.preference_id ? await getPreference(payment.preference_id) : await createPreference({ title, amountCents: payment.amount_cents, externalReference: payment.id, origin, backUrl, payerEmail: email });
+    const { error } = await supabaseAdmin.from("payments").update({ preference_id: pref.id, checkout_url: pref.initPoint, processing_started_at: null }).eq("id", payment.id);
+    if (error) throw error;
+    return pref.initPoint;
+  } catch (error) {
+    const { error: releaseError } = await supabaseAdmin.from("payments").update({ processing_started_at: null }).eq("id", payment.id);
+    if (releaseError) console.error("Payment preparation recovery failed");
+    throw error;
+  }
+}
 
 export const startBalanceCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { appointmentId: string }) => data)
+  .inputValidator((data: { appointmentId: string }) => z.object({ appointmentId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const origin = resolveOrigin();
@@ -197,46 +165,23 @@ export const startBalanceCheckout = createServerFn({ method: "POST" })
     const remaining = appointment.total_cents - appointment.paid_cents;
     if (remaining <= 0) throw new Error("Este agendamento já está pago.");
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: payment, error: payError } = await supabaseAdmin
-      .from("payments")
-      .insert({
-        appointment_id: appointment.id,
-        user_id: userId,
-        kind: "balance",
-        amount_cents: remaining,
-        status: "pending",
-      })
-      .select("id")
-      .single();
-    if (payError || !payment) throw new Error("Não foi possível iniciar o pagamento.");
-
-    const { createPreference } = await import("./mercadopago.server");
-    const pref = await createPreference({
-      title: `Saldo restante — ${appointment.services?.name ?? "Serviço"}`,
-      amountCents: remaining,
-      externalReference: payment.id,
-      origin,
-      backUrl: `${origin}/appointments`,
-      payerEmail: context.claims?.email as string | undefined,
-    });
-
-    await supabaseAdmin
-      .from("payments")
-      .update({ preference_id: pref.id })
-      .eq("id", payment.id);
-
-    return { url: pref.initPoint };
+    if (appointment.status === "cancelled" || appointment.status === "pending") throw new Error("Este agendamento não está disponível para pagamento de saldo.");
+    const { data: payments, error: claimError } = await supabase.rpc("claim_balance_checkout", { _appointment: appointment.id });
+    const payment = payments?.[0];
+    if (claimError || !payment) throw new Error(claimError?.message ?? "Não foi possível iniciar o pagamento.");
+    const url = await preparePayment(payment, `Saldo restante — ${appointment.services?.name ?? "Serviço"}`, `${origin}/appointments`, origin, typeof context.claims.email === "string" ? context.claims.email : undefined);
+    return { url };
   });
 
 export const checkPaymentStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { appointmentId: string }) => data)
+  .inputValidator((data: { appointmentId: string }) => z.object({ appointmentId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const { data: appointment } = await context.supabase
+    const { data: appointment, error } = await context.supabase
       .from("appointments")
       .select("id, status, paid_cents, total_cents")
       .eq("id", data.appointmentId)
       .single();
+    if (error) throw error;
     return appointment ?? null;
   });

@@ -141,7 +141,7 @@ function Booking() {
         <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">{b.promo.badge_text || "Promoção"}</span>
       </span>
     ) : (
-      <PriceTag s={s} />
+      <span className="font-display text-lg">{formatBRL(b.price)}</span>
     );
   };
 
@@ -184,44 +184,15 @@ function Booking() {
   const { data: hours } = useSalonSettings();
   const slotMinutes = hours?.slot_minutes ?? 30;
 
-  const { data: busy } = useQuery({
+  const { data: busy, isLoading: loadingBusy, error: busyError } = useQuery({
     queryKey: ["slots", professionalId, day.toDateString()],
     enabled: Boolean(professionalId),
     refetchInterval: 30_000,
     queryFn: async (): Promise<Busy[]> => {
       const { start, end } = sameDayRange(day);
-      const [appts, blocks] = await Promise.all([
-        supabase
-          .from("appointments")
-          .select("starts_at, status, created_at, services(duration_min)")
-          .eq("professional_id", professionalId)
-          .neq("status", "cancelled")
-          .gte("starts_at", start)
-          .lte("starts_at", end),
-        supabase
-          .from("blocked_slots")
-          .select("starts_at")
-          .eq("professional_id", professionalId)
-          .gte("starts_at", start)
-          .lte("starts_at", end),
-      ]);
-      const now = Date.now();
-      const fromAppts = (appts.data ?? [])
-        .filter((a) => {
-          if (a.status !== "pending") return true;
-          // reserva não paga segura o horário por alguns minutos apenas
-          return now - new Date(a.created_at).getTime() < PENDING_HOLD_MIN * 60_000;
-        })
-        .map((a) => {
-          const s = new Date(a.starts_at).getTime();
-          const dur = a.services?.duration_min ?? slotMinutes;
-          return { start: s, end: s + dur * 60_000 };
-        });
-      const fromBlocks = (blocks.data ?? []).map((b) => {
-        const s = new Date(b.starts_at).getTime();
-        return { start: s, end: s + slotMinutes * 60_000 };
-      });
-      return [...fromAppts, ...fromBlocks];
+      const { data, error } = await supabase.rpc("booking_busy", { _professional: professionalId, _from: start, _to: end });
+      if (error) throw error;
+      return (data ?? []).map((interval) => ({ start: Date.parse(interval.starts_at), end: Date.parse(interval.ends_at) }));
     },
   });
 
@@ -245,7 +216,7 @@ function Booking() {
     [dayHours],
   );
   const closeMinutes = minutesOf(dayHours.close_time);
-  const { data: daysOff } = useDaysOff(professionalId);
+  const { data: daysOff, isLoading: loadingDaysOff, error: daysOffError } = useDaysOff(professionalId);
   const isDayOff = daysOff?.has(dayKey(day)) ?? false;
 
   const service = services?.find((s) => s.id === serviceId);
@@ -258,7 +229,7 @@ function Booking() {
   const pkgItem = pkg?.items.find((i) => i.serviceId === service?.id);
   const usingPkg = Boolean(pkg && usePkg);
   const professional = professionals?.find((p) => p.id === professionalId);
-  const ready = Boolean(service && professional && time && (serviceFormats.length === 0 || formatName));
+  const ready = Boolean(!busyError && !daysOffError && !loadingBusy && !loadingDaysOff && service && professional && time && (serviceFormats.length === 0 || formatName));
 
   const { data: myPhone, isLoading: loadingPhone } = useQuery({
     queryKey: ["my-phone"],
@@ -310,7 +281,8 @@ function Booking() {
       client_package_id: usingPkg && clientMode === "registered" ? pkg!.id : null,
     }).select("id").single();
     if (!error && created && usingPkg && autoPkg && clientMode === "registered") {
-      const { data: n } = await supabase.rpc("schedule_package_followups", { _appointment: created.id });
+      const { data: n, error: followupError } = await supabase.rpc("schedule_package_followups", { _appointment: created.id });
+      if (followupError) toast.warning("A primeira sessão foi reservada, mas as próximas não puderam ser agendadas. Confira a agenda.");
       if (n) toast.success(`${n} sessões do pacote agendadas automaticamente.`);
     }
     setSaving(false);
@@ -358,7 +330,7 @@ function Booking() {
       <div>
         <h1 className="font-display text-4xl">Novo agendamento</h1>
         <p className="mt-1 text-muted-foreground">
-          Reserve seu horário confirmando 50% do valor.
+          Escolha seu atendimento e confira as condições de pagamento.
         </p>
       </div>
 
@@ -623,13 +595,14 @@ function Booking() {
           </p>
         ) : (
           <>
+            {busyError || daysOffError ? <p role="alert">Não foi possível consultar a disponibilidade. Atualize a página para tentar novamente.</p> : null}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
               {slots.map((h) => {
                 const ts = new Date(toIsoSlot(day, h)).getTime();
                 const duration = service.duration_min;
                 const fitsInDay = (professional?.allow_past_closing ?? hours?.allow_past_closing ?? true) || minutesOf(h) + duration <= closeMinutes;
                 const taken = overlaps(ts, duration, busy ?? []);
-                const disabled = isDayOff || taken || ts < Date.now() || !fitsInDay;
+                const disabled = loadingBusy || loadingDaysOff || Boolean(busyError || daysOffError) || isDayOff || taken || ts < Date.now() || !fitsInDay;
                 return (
                   <button
                     key={h}
