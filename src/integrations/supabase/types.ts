@@ -35,6 +35,7 @@ export type Database = {
           total_cents: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_package_id?: string | null
           created_at?: string
@@ -106,6 +107,7 @@ export type Database = {
           reason: string
           starts_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           professional_id: string
@@ -135,6 +137,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           percent?: number | null
           required: boolean
@@ -156,6 +159,7 @@ export type Database = {
           phone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_key: string
           notes?: string
@@ -177,17 +181,18 @@ export type Database = {
           expires_at: string
           id: string
           package_service_id: string
-          quantities: Json
+          quantities: NonNullable<Json>
           starts_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: string | null
           created_at?: string
           expires_at: string
           id?: string
           package_service_id: string
-          quantities?: Json
+          quantities?: NonNullable<Json>
           starts_at?: string
           user_id: string
         }
@@ -197,7 +202,7 @@ export type Database = {
           expires_at?: string
           id?: string
           package_service_id?: string
-          quantities?: Json
+          quantities?: NonNullable<Json>
           starts_at?: string
           user_id?: string
         }
@@ -226,6 +231,7 @@ export type Database = {
           quantity: number
           service_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           interval_days?: number
@@ -272,6 +278,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           appointment_id: string
@@ -315,6 +322,7 @@ export type Database = {
           day: string
           professional_id: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           professional_id: string
@@ -338,6 +346,7 @@ export type Database = {
           day: string
           professional_id: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           professional_id: string
@@ -361,6 +370,7 @@ export type Database = {
           professional_id: string
           service_id: string
         }
+        ComputedFields: never
         Insert: {
           professional_id: string
           service_id: string
@@ -391,6 +401,7 @@ export type Database = {
           professional_id: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           professional_id: string
           weekday: number
@@ -423,6 +434,7 @@ export type Database = {
           specialty: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           allow_past_closing?: boolean | null
@@ -459,6 +471,7 @@ export type Database = {
           id: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string
@@ -494,6 +507,7 @@ export type Database = {
           title: string
           weekdays: number[]
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           badge_text?: string
@@ -540,6 +554,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -567,7 +582,7 @@ export type Database = {
           font_body: string
           font_display: string
           font_scale: number
-          home_content: Json
+          home_content: NonNullable<Json>
           id: boolean
           logo_color: string
           logo_icon: string
@@ -582,6 +597,7 @@ export type Database = {
           theme_primary: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allow_past_closing?: boolean
           break_end?: string
@@ -592,7 +608,7 @@ export type Database = {
           font_body?: string
           font_display?: string
           font_scale?: number
-          home_content?: Json
+          home_content?: NonNullable<Json>
           id?: boolean
           logo_color?: string
           logo_icon?: string
@@ -617,7 +633,7 @@ export type Database = {
           font_body?: string
           font_display?: string
           font_scale?: number
-          home_content?: Json
+          home_content?: NonNullable<Json>
           id?: boolean
           logo_color?: string
           logo_icon?: string
@@ -643,6 +659,7 @@ export type Database = {
           name: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hidden?: boolean
@@ -670,6 +687,7 @@ export type Database = {
           position: number
           service_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -711,6 +729,7 @@ export type Database = {
           position: number
           price_cents: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category?: string
@@ -755,6 +774,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
