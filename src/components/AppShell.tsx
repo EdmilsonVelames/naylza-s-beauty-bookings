@@ -44,6 +44,7 @@ export function useMyProfessional() {
         .from("professionals")
         .select("id, name")
         .eq("user_id", userData.user.id)
+        .eq("active", true)
         .maybeSingle();
       return data ?? null;
     },
