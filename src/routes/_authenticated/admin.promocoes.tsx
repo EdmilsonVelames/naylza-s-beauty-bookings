@@ -117,6 +117,8 @@ function Promocoes() {
     if (form.discount_type === "percent" && raw > 100) { toast.error("A porcentagem vai até 100%."); return; }
     if (form.starts_on && form.ends_on && form.ends_on < form.starts_on)
       { toast.error("A data final precisa ser depois da inicial."); return; }
+    if (Boolean(form.start_time) !== Boolean(form.end_time) || (form.start_time && form.end_time <= form.start_time))
+      { toast.error("Informe horário inicial e final, com o final depois do inicial."); return; }
     const row = {
       title: form.title.trim(),
       description: form.description.trim(),

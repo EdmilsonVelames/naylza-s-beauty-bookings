@@ -34,7 +34,7 @@ function Comissoes() {
   const [from, setFrom] = useState(ymd(new Date(now.getFullYear(), now.getMonth(), 1)));
   const [to, setTo] = useState(ymd(now));
 
-  const { data } = useQuery({
+  const { data, error: loadError } = useQuery({
     queryKey: ["comissoes", from, to],
     enabled: isStaff,
     queryFn: async () => {
@@ -45,9 +45,11 @@ function Comissoes() {
           .select("professional_id, paid_cents, starts_at")
           .neq("status", "cancelled")
           .gt("paid_cents", 0)
-          .gte("starts_at", new Date(`${from}T00:00:00`).toISOString())
-          .lte("starts_at", new Date(`${to}T23:59:59`).toISOString()),
+          .gte("starts_at", new Date(`${from}T00:00:00-03:00`).toISOString())
+          .lte("starts_at", new Date(`${to}T23:59:59.999-03:00`).toISOString()),
       ]);
+      if (pros.error) throw pros.error;
+      if (appts.error) throw appts.error;
       return { pros: pros.data ?? [], appts: appts.data ?? [] };
     },
   });
@@ -73,6 +75,7 @@ function Comissoes() {
         <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-44" />
         <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-44" />
       </div>
+      {loadError ? <p role="alert" className="text-destructive">Não foi possível carregar as comissões.</p> : null}
       <div className="surface-card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-muted-foreground">
@@ -110,9 +113,12 @@ function Row({
   onSaved: () => void;
 }) {
   const [pct, setPct] = useState(String(row.commission_percent));
-  const n = Math.min(100, Math.max(0, Number(pct) || 0));
+  const parsed = Number(pct);
+  const valid = Number.isInteger(parsed) && parsed >= 0 && parsed <= 100;
+  const n = valid ? parsed : row.commission_percent;
 
   async function save() {
+    if (!valid) { toast.error("Informe um percentual inteiro entre 0 e 100."); return; }
     const { error } = await supabase.from("professionals").update({ commission_percent: n }).eq("id", row.id);
     if (error) { toast.error("Não foi possível salvar."); return; }
     toast.success("Percentual atualizado.");
@@ -129,7 +135,7 @@ function Row({
           <div className="flex items-center gap-2">
             <Input className="w-20" type="number" min={0} max={100} value={pct} onChange={(e) => setPct(e.target.value)} />
             <span>%</span>
-            {n !== row.commission_percent ? (
+            {pct !== String(row.commission_percent) ? (
               <Button size="sm" onClick={save}>
                 Salvar
               </Button>

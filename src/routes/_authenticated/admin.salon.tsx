@@ -392,6 +392,10 @@ function Hours() {
       toast.error("O horário de fechamento precisa ser depois da abertura.");
       return;
     }
+    if (Boolean(form.break_start) !== Boolean(form.break_end) || (form.break_start && minutesOf(form.break_end) <= minutesOf(form.break_start))) {
+      toast.error("Informe início e fim da pausa, com o fim depois do início.");
+      return;
+    }
     const { error } = await supabase
       .from("salon_settings")
       .update({
@@ -516,7 +520,7 @@ function Values() {
   const { data: services } = useQuery({
     queryKey: ["services-admin"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("services").select("*").order("name");
+      const { data, error } = await supabase.from("services").select("*").order("position").order("name");
       if (error) throw error;
       return data;
     },

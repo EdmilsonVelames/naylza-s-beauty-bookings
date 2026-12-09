@@ -55,6 +55,7 @@ function Profile() {
   async function save() {
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) return;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast.error("Informe um e-mail válido."); return; }
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
@@ -70,9 +71,10 @@ function Profile() {
   }
 
   async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) { toast.error("Não foi possível sair. Tente novamente."); return; }
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
     navigate({ to: "/entrar", replace: true });
   }
 
@@ -98,8 +100,9 @@ function Profile() {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mail">E-mail</Label>
+          <Label htmlFor="mail">E-mail de contato</Label>
           <Input id="mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <p className="text-xs text-muted-foreground">Este campo não altera o e-mail usado para entrar.</p>
         </div>
         <div className="flex flex-wrap gap-2 pt-2">
           <Button disabled={saving} onClick={save}>

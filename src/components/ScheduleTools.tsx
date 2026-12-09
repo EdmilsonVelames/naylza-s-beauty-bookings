@@ -56,9 +56,10 @@ export function useDaysOff(professionalId: string) {
       ]);
       if (days.error) throw days.error;
       if (weekly.error) throw weekly.error;
+      if (on.error) throw on.error;
       const dates = new Set(days.data.map((d) => d.day));
       const weekdays = new Set(weekly.data.map((w) => w.weekday));
-      const daysOn = new Set((on.data ?? []).map((d) => d.day));
+      const daysOn = new Set(on.data.map((d) => d.day));
       return {
         dates,
         weekdays,
@@ -254,6 +255,10 @@ export function ProHoursEditor({
   async function save(reset = false) {
     if (!reset && (!open || !close || open >= close)) {
       toast.error("Informe o início e o fim do expediente.");
+      return;
+    }
+    if (!reset && (Boolean(bs) !== Boolean(be) || (bs && be <= bs))) {
+      toast.error("Informe início e fim da pausa, com o fim depois do início.");
       return;
     }
     const { error } = await supabase.rpc("set_professional_hours", {

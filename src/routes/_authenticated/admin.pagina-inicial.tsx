@@ -87,12 +87,12 @@ function ImageList({ items, onChange }: { items: string[]; onChange: (v: string[
           </div>
         </div>
       ))}
-      <AddImage onAdd={(v) => onChange([...items, v])} />
+      <AddImage onAdd={(v) => onChange([...items, ...v])} />
     </div>
   );
 }
 
-function AddImage({ onAdd }: { onAdd: (v: string) => void }) {
+function AddImage({ onAdd }: { onAdd: (v: string[]) => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <label className="flex aspect-[4/5] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-muted-foreground hover:bg-secondary">
@@ -100,11 +100,14 @@ function AddImage({ onAdd }: { onAdd: (v: string) => void }) {
       <input type="file" accept="image/*" multiple className="hidden" onChange={async (e) => {
         const files = Array.from(e.target.files ?? []);
         setBusy(true);
-        for (const f of files) {
-          if (f.size > MAX) { toast.error(`${f.name}: máximo 5 MB.`); continue; }
-          try { onAdd(await uploadSalonImage(f, "home")); } catch { toast.error("Não foi possível enviar a imagem."); }
-        }
-        setBusy(false);
+        const uploaded: string[] = [];
+        try {
+          for (const f of files) {
+            if (f.size > MAX) { toast.error(`${f.name}: máximo 5 MB.`); continue; }
+            try { uploaded.push(await uploadSalonImage(f, "home")); } catch { toast.error(`${f.name}: não foi possível enviar.`); }
+          }
+          if (uploaded.length) onAdd(uploaded);
+        } finally { setBusy(false); }
         e.target.value = "";
       }} />
     </label>
@@ -130,16 +133,17 @@ function Block({ title, desc, children }: { title: string; desc?: string; childr
 
 function Page() {
   const { data: isAdmin, isLoading } = useIsAdmin();
-  const { data } = useHomeContent();
+  const { data, error: loadError, refetch } = useHomeContent();
   const qc = useQueryClient();
   const [c, setC] = useState<HomeContent | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (data && !c) setC(data); }, [data, c]);
 
+  if (loadError) return <div role="alert"><p>Não foi possível carregar a página inicial.</p><Button onClick={() => void refetch()}>Tentar novamente</Button></div>;
   if (isLoading || !c) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   if (!isAdmin) return <div className="surface-card p-6"><p>Esta área é exclusiva da administração.</p></div>;
 
-  const set = (p: Partial<HomeContent>) => setC({ ...c, ...p });
+  const set = (p: Partial<HomeContent>) => setC((current) => (current ? { ...current, ...p } : current));
 
   async function save() {
     setSaving(true);

@@ -49,7 +49,7 @@ function Clientes() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
 
-  const { data } = useQuery({
+  const { data, error: loadError, refetch } = useQuery({
     queryKey: ["clientes"],
     enabled: isStaff,
     queryFn: async () => {
@@ -61,6 +61,9 @@ function Clientes() {
         supabase.from("profiles").select("id, full_name, phone, email"),
         supabase.from("client_notes").select("*"),
       ]);
+      if (appts.error) throw appts.error;
+      if (profiles.error) throw profiles.error;
+      if (notes.error) throw notes.error;
       return { appts: appts.data ?? [], profiles: profiles.data ?? [], notes: notes.data ?? [] };
     },
   });
@@ -122,6 +125,7 @@ function Clientes() {
         onChange={(e) => setSearch(e.target.value)}
         className="sm:w-80"
       />
+      {loadError ? <div role="alert"><p>Não foi possível carregar as clientes.</p><Button onClick={() => void refetch()}>Tentar novamente</Button></div> : null}
       <div className="grid gap-3">
         {clients.map((c) => (
           <ClientCard
@@ -132,7 +136,7 @@ function Clientes() {
             onSaved={() => queryClient.invalidateQueries({ queryKey: ["clientes"] })}
           />
         ))}
-        {clients.length === 0 ? <p className="text-muted-foreground">Nenhuma cliente encontrada.</p> : null}
+        {!loadError && data && clients.length === 0 ? <p className="text-muted-foreground">Nenhuma cliente encontrada.</p> : null}
       </div>
     </div>
   );
@@ -160,6 +164,7 @@ function ClientCard({
   const fav = Object.entries(client.services).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
 
   async function save() {
+    if (password && password.length < 6) { toast.error("A senha precisa ter pelo menos 6 caracteres."); return; }
     setBusy(true);
     const ops = [
       supabase
@@ -170,7 +175,6 @@ function ClientCard({
     const res = await Promise.all(ops);
     if (res.some((r) => r.error)) { setBusy(false); toast.error("Não foi possível salvar."); return; }
     if (client.userId && isAdmin) {
-      if (password && password.length < 6) { setBusy(false); toast.error("A senha precisa ter pelo menos 6 caracteres."); return; }
       try {
         await updateClient({
           data: {

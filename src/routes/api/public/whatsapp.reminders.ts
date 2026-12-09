@@ -35,6 +35,7 @@ export const Route = createFileRoute("/api/public/whatsapp/reminders")({
           .select("id, user_id, starts_at, guest_name, guest_phone, services(name)")
           .in("status", ["confirmed", "paid"])
           .is("reminder_sent_at", null)
+          .or(`reminder_claimed_at.is.null,reminder_claimed_at.lt.${new Date(now - 15 * 60_000).toISOString()}`)
           .gte("starts_at", from)
           .lte("starts_at", to)
           .limit(30);
@@ -44,13 +45,16 @@ export const Route = createFileRoute("/api/public/whatsapp/reminders")({
         const results: { id: string; ok: boolean }[] = [];
         for (const a of due ?? []) {
           // Claim the row so a reminder is never sent twice.
-          const { data: claimed } = await supabaseAdmin
+          const claimedAt = new Date().toISOString();
+          const { data: claimed, error: claimError } = await supabaseAdmin
             .from("appointments")
-            .update({ reminder_sent_at: new Date().toISOString() })
+            .update({ reminder_claimed_at: claimedAt })
             .eq("id", a.id)
             .is("reminder_sent_at", null)
+            .or(`reminder_claimed_at.is.null,reminder_claimed_at.lt.${new Date(now - 15 * 60_000).toISOString()}`)
             .select("id")
             .maybeSingle();
+          if (claimError) { results.push({ id: a.id, ok: false }); continue; }
           if (!claimed) continue;
 
           let name = a.guest_name || "";
@@ -66,7 +70,7 @@ export const Route = createFileRoute("/api/public/whatsapp/reminders")({
           }
           const to = toWhatsAppNumber(phone);
           if (!to) {
-            await supabaseAdmin.from("appointments").update({ reminder_error: "telefone inválido ou ausente" }).eq("id", a.id);
+            await supabaseAdmin.from("appointments").update({ reminder_error: "telefone inválido ou ausente", reminder_sent_at: claimedAt }).eq("id", a.id);
             results.push({ id: a.id, ok: false });
             continue;
           }
@@ -110,7 +114,7 @@ export const Route = createFileRoute("/api/public/whatsapp/reminders")({
             console.error(`WhatsApp send failed [${res.status}]: ${body}`);
             await supabaseAdmin
               .from("appointments")
-              .update({ reminder_error: `[${res.status}] ${body.slice(0, 500)}` })
+              .update({ reminder_error: `[${res.status}] ${body.slice(0, 500)}`, reminder_claimed_at: null })
               .eq("id", a.id);
             results.push({ id: a.id, ok: false });
             continue;
@@ -123,7 +127,7 @@ export const Route = createFileRoute("/api/public/whatsapp/reminders")({
           }
           await supabaseAdmin
             .from("appointments")
-            .update({ reminder_message_id: messageId, reminder_error: null })
+            .update({ reminder_message_id: messageId, reminder_error: null, reminder_sent_at: new Date().toISOString() })
             .eq("id", a.id);
           sent++;
           results.push({ id: a.id, ok: true });

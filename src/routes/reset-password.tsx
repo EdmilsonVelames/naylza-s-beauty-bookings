@@ -33,6 +33,7 @@ function ResetPassword() {
 
   useEffect(() => {
     let done = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const query = new URLSearchParams(window.location.search);
     if (hash.get("error") || query.get("error")) {
@@ -59,13 +60,17 @@ function ResetPassword() {
       const { data } = await supabase.auth.getSession();
       if (data.session) markReady();
       else
-        setTimeout(async () => {
+        timer = setTimeout(async () => {
           const { data: again } = await supabase.auth.getSession();
           if (again.session) markReady();
           else if (!done) setStatus("invalid");
         }, 2500);
     })();
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      done = true;
+      if (timer) clearTimeout(timer);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   async function save() {

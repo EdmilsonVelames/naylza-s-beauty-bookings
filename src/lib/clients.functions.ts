@@ -39,7 +39,7 @@ export const adminUpdateClient = createServerFn({ method: "POST" })
     if (data.email) profilePatch.email = data.email;
     if (Object.keys(profilePatch).length) {
       const { error } = await supabaseAdmin.from("profiles").update(profilePatch).eq("id", data.userId);
-      if (error) throw new Error("Não foi possível salvar os dados.");
+      if (error) throw new Error(authPatch.email ? "O e-mail de acesso foi alterado, mas o cadastro não foi atualizado. Salve novamente." : "Não foi possível salvar os dados.");
     }
     return { ok: true };
   });
@@ -51,12 +51,18 @@ export const adminDeleteClient = createServerFn({ method: "POST" })
     await assertAdmin(context.supabase, context.userId);
     if (data.userId === context.userId) throw new Error("Você não pode excluir a própria conta.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("payments").delete().eq("user_id", data.userId);
-    await supabaseAdmin.from("appointments").delete().eq("user_id", data.userId);
-    await supabaseAdmin.from("client_notes").delete().eq("client_key", data.userId);
-    await supabaseAdmin.from("professionals").update({ user_id: null }).eq("user_id", data.userId);
-    await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId);
-    await supabaseAdmin.from("profiles").delete().eq("id", data.userId);
+    const cleanup = [
+      () => supabaseAdmin.from("payments").delete().eq("user_id", data.userId),
+      () => supabaseAdmin.from("appointments").delete().eq("user_id", data.userId),
+      () => supabaseAdmin.from("client_notes").delete().eq("client_key", data.userId),
+      () => supabaseAdmin.from("professionals").update({ user_id: null }).eq("user_id", data.userId),
+      () => supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId),
+      () => supabaseAdmin.from("profiles").delete().eq("id", data.userId),
+    ];
+    for (const step of cleanup) {
+      const { error } = await step();
+      if (error) throw new Error("A exclusão foi interrompida. Atualize a lista e confira os dados antes de tentar novamente.");
+    }
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error("Não foi possível excluir o cadastro.");
     return { ok: true };
@@ -89,8 +95,12 @@ export const staffCreateClient = createServerFn({ method: "POST" })
     if (error || !created.user) {
       throw new Error(error?.message.includes("already") ? "Este e-mail já está cadastrado." : "Não foi possível criar o cadastro.");
     }
-    await supabaseAdmin
+    const { error: profileError } = await supabaseAdmin
       .from("profiles")
       .upsert({ id: created.user.id, full_name: data.name, phone: data.phone, email: email });
+    if (profileError) {
+      const { error: rollbackError } = await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+      throw new Error(rollbackError ? "O cadastro foi criado incompleto. Confira a lista de clientes." : "Não foi possível criar o cadastro.");
+    }
     return { userId: created.user.id };
   });

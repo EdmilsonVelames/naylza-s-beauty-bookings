@@ -75,8 +75,8 @@ function Caixa() {
     queryKey: ["caixa", from, to],
     enabled: Boolean(isAdmin),
     queryFn: async () => {
-      const start = new Date(`${from}T00:00:00`).toISOString();
-      const end = new Date(`${to}T23:59:59`).toISOString();
+      const start = new Date(`${from}T00:00:00-03:00`).toISOString();
+      const end = new Date(`${to}T23:59:59.999-03:00`).toISOString();
       const [appts, pays, profiles] = await Promise.all([
         supabase
           .from("appointments")
@@ -93,6 +93,7 @@ function Caixa() {
         supabase.from("profiles").select("id, full_name, email"),
       ]);
       if (appts.error) throw appts.error;
+      if (profiles.error) throw profiles.error;
       if (pays.error) throw pays.error;
       return { appts: appts.data, pays: pays.data, profiles: profiles.data ?? [] };
     },
@@ -223,6 +224,7 @@ function Ranking({
   return (
     <section className="surface-card space-y-3 p-5">
       <h2 className="font-display text-xl">{title}</h2>
+      {rows.length > 10 ? <p className="text-xs text-muted-foreground">Mostrando os 10 maiores de {rows.length}.</p> : null}
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
@@ -259,16 +261,15 @@ function ManualPayment() {
   const { data: open = [] } = useQuery({
     queryKey: ["caixa-open"],
     queryFn: async () => {
-      const since = new Date(Date.now() - 60 * 86400000).toISOString();
       const { data, error } = await supabase
         .from("appointments")
         .select("id, user_id, starts_at, total_cents, paid_cents, services(name)")
         .neq("status", "cancelled")
-        .gte("starts_at", since)
         .order("starts_at");
       if (error) throw error;
       const rows = (data ?? []).filter((a) => a.paid_cents < a.total_cents);
-      const { data: profs } = await supabase.from("profiles").select("id, full_name, email");
+      const { data: profs, error: profileError } = await supabase.from("profiles").select("id, full_name, email");
+      if (profileError) throw profileError;
       const names = new Map((profs ?? []).map((p) => [p.id, p.full_name || p.email || "Cliente"]));
       return rows.map((a) => ({ ...a, client: names.get(a.user_id) ?? "Cliente" }));
     },
@@ -300,7 +301,7 @@ function ManualPayment() {
     setAmount("");
     qc.invalidateQueries({ queryKey: ["caixa-open"] });
     qc.invalidateQueries({ queryKey: ["caixa"] });
-    qc.invalidateQueries({ queryKey: ["appointments"] });
+    for (const queryKey of [["appointments"], ["admin-day"], ["admin-confirmed"], ["admin-pending"], ["comissoes"], ["clientes"]]) qc.invalidateQueries({ queryKey });
   }
 
   const selectCls = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";

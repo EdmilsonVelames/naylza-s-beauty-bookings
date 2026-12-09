@@ -66,7 +66,7 @@ function AdminSchedule() {
     }),
   );
 
-  const { data: dayData } = useQuery({
+  const { data: dayData, error: dayError, isLoading: dayLoading } = useQuery({
     queryKey: ["admin-day", activeProfessional, day.toDateString()],
     enabled: Boolean(activeProfessional),
     queryFn: async () => {
@@ -87,10 +87,13 @@ function AdminSchedule() {
           .gte("starts_at", start)
           .lte("starts_at", end),
       ]);
+      if (appts.error) throw appts.error;
+      if (blocks.error) throw blocks.error;
       const ids = [...new Set((appts.data ?? []).map((a) => a.user_id))];
-      const { data: profs } = ids.length
+      const { data: profs, error: profError } = ids.length
         ? await supabase.from("profiles").select("id, full_name, phone, email").in("id", ids)
         : { data: [] };
+      if (profError) throw profError;
       const byId = new Map((profs ?? []).map((p) => [p.id, p]));
       return {
         appointments: (appts.data ?? []).map((a) => {
@@ -108,7 +111,8 @@ function AdminSchedule() {
 
   async function deleteAppointment(id: string, label: string) {
     if (!window.confirm(`Excluir o agendamento de ${label}? Os pagamentos ligados a ele também serão apagados.`)) return;
-    await supabase.from("payments").delete().eq("appointment_id", id);
+    const { error: paymentError } = await supabase.from("payments").delete().eq("appointment_id", id);
+    if (paymentError) { toast.error("Não foi possível excluir os pagamentos deste agendamento."); return; }
     const { error } = await supabase.from("appointments").delete().eq("id", id);
     if (error) {
       toast.error("Não foi possível excluir.");
@@ -192,6 +196,7 @@ function AdminSchedule() {
         {activeProfessional ? <DayOffToggle professionalId={activeProfessional} day={day} appointmentsCount={dayData?.appointments.length ?? 0} /> : null}
       </div>
 
+      {dayError ? <p role="alert" className="text-destructive">Não foi possível carregar a agenda deste dia. Atualize a página.</p> : null}
       <section className="space-y-3">
         <h2 className="font-display text-2xl">Horários</h2>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -204,7 +209,7 @@ function AdminSchedule() {
             return (
               <button
                 key={h}
-                disabled={booked}
+                disabled={booked || dayLoading || Boolean(dayError)}
                 onClick={() => toggleBlock(h)}
                 className={cn(
                   "rounded-lg border border-border bg-card py-2.5 text-sm",
@@ -277,7 +282,7 @@ function ConfirmedList({
   onDelete?: ((id: string, label: string) => void) | undefined;
 }) {
   const [pro, setPro] = useState("");
-  const { data = [], isLoading } = useQuery({
+  const { data = [], isLoading, error: confirmedError } = useQuery({
     queryKey: ["admin-confirmed"],
     queryFn: async () => {
       const start = new Date();
@@ -292,6 +297,7 @@ function ConfirmedList({
         supabase.from("profiles").select("id, full_name, phone, email"),
       ]);
       if (appts.error) throw appts.error;
+      if (profs.error) throw profs.error;
       const byId = new Map((profs.data ?? []).map((p) => [p.id, p]));
       return (appts.data ?? []).map((a) => ({ ...a, client: byId.get(a.user_id) }));
     },
@@ -330,6 +336,8 @@ function ConfirmedList({
       </div>
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Carregando…</p>
+      ) : confirmedError ? (
+        <p role="alert" className="text-destructive">Não foi possível carregar os agendamentos confirmados.</p>
       ) : rows.length === 0 ? (
         <p className="surface-card p-5 text-sm text-muted-foreground">Nenhum agendamento confirmado.</p>
       ) : (
@@ -403,6 +411,7 @@ export function PendingDeposits() {
         supabase.from("profiles").select("id, full_name, phone, email"),
       ]);
       if (appts.error) throw appts.error;
+      if (profs.error) throw profs.error;
       const byId = new Map((profs.data ?? []).map((p) => [p.id, p]));
       return (appts.data ?? []).map((a) => ({ ...a, client: byId.get(a.user_id) }));
     },
@@ -429,7 +438,7 @@ export function PendingDeposits() {
       <div>
         <h2 className="font-display text-2xl">Aguardando sinal</h2>
         <p className="text-sm text-muted-foreground">
-          Recebeu os 50% direto (Pix, dinheiro ou maquininha)? Confirme aqui para garantir o horário.
+          Recebeu o sinal direto (Pix, dinheiro ou maquininha)? Confirme aqui para garantir o horário.
         </p>
       </div>
       <ul className="space-y-2">

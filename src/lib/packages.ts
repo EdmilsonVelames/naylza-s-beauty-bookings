@@ -44,7 +44,7 @@ export function useClientPackages(userId: string | null | undefined) {
       if (error) throw error;
       if (!cps?.length) return [];
       const pkgIds = [...new Set(cps.map((c) => c.package_service_id))];
-      const [{ data: items }, { data: used }] = await Promise.all([
+      const [{ data: items, error: itemsError }, { data: used, error: usedError }] = await Promise.all([
         supabase
           .from("package_items")
           .select("package_service_id, service_id, quantity, interval_days, services:service_id(name)")
@@ -55,6 +55,8 @@ export function useClientPackages(userId: string | null | undefined) {
           .in("client_package_id", cps.map((c) => c.id))
           .neq("status", "cancelled"),
       ]);
+      if (itemsError) throw itemsError;
+      if (usedError) throw usedError;
       const now = Date.now();
       return cps.map((c) => {
         const q = (c.quantities ?? {}) as Record<string, number>;

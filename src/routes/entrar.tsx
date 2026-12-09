@@ -17,7 +17,7 @@ export const Route = createFileRoute("/entrar")({
       {
         name: "description",
         content:
-          "Acesse sua conta para agendar horários no Salão Naylza Reis e confirmar com 50% antecipado.",
+          "Acesse sua conta para agendar horários no Salão Naylza Reis.",
       },
       { property: "og:title", content: "Entrar — Salão Naylza Reis" },
       {
@@ -55,7 +55,9 @@ function AuthPage() {
     });
   }, [navigate]);
 
+  const validEmail = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   async function handleSignIn() {
+    if (!validEmail() || !password) { toast.error("Informe e-mail e senha."); return; }
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
@@ -69,7 +71,7 @@ function AuthPage() {
   }
 
   async function handleForgot() {
-    if (!email) {
+    if (!validEmail()) {
       toast.error("Digite seu e-mail no campo acima.");
       return;
     }
@@ -86,8 +88,9 @@ function AuthPage() {
   }
 
   async function handleSignUp() {
+    if (name.trim().length < 2 || !validEmail() || password.length < 6) { toast.error("Informe nome, e-mail válido e senha com pelo menos 6 caracteres."); return; }
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -100,6 +103,7 @@ function AuthPage() {
       toast.error(error.message);
       return;
     }
+    if (!data.session) { toast.success("Conta criada. Confira seu e-mail para confirmar o acesso."); return; }
     toast.success("Conta criada! Bem-vinda ao salão.");
     navigate({ to: "/dashboard", replace: true });
   }
@@ -120,8 +124,8 @@ function AuthPage() {
             do seu jeito.
           </h1>
           <p className="mt-4 max-w-sm text-sm text-primary-foreground/80 dark:text-white/80">
-            Escolha o serviço, a profissional e o horário. Garanta sua reserva com 50% antecipado e
-            pague o restante no dia.
+            Escolha o serviço, a profissional e o horário. Confira na reserva as condições de
+            pagamento do seu atendimento.
           </p>
         </div>
         <p className="text-xs text-primary-foreground/60 dark:text-white/60">Agenda online · Salão {SALON_NAME}</p>
@@ -186,7 +190,7 @@ function AuthPage() {
                 onChange={(e) => setRemember(e.target.checked)}
                 className="size-4 accent-primary"
               />
-              Lembrar meu login e senha
+              Lembrar meu e-mail
             </label>
             <Button type="submit" className="w-full" disabled={loading}>
               Entrar

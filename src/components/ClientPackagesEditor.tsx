@@ -11,16 +11,24 @@ function toDateInput(iso: string) {
   return iso.slice(0, 10);
 }
 function endOfDayIso(d: string) {
-  return new Date(`${d}T23:59:59`).toISOString();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error("Informe uma data de validade válida.");
+  const value = new Date(`${d}T23:59:59.999-03:00`);
+  if (!Number.isFinite(value.getTime())) throw new Error("Informe uma data de validade válida.");
+  return value.toISOString();
+}
+function wholeCount(value: string | undefined) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) throw new Error("Informe quantidades inteiras de 0 ou mais.");
+  return n;
 }
 
 /** Staff tool: add a package already in progress and set how many procedures remain. */
 export function ClientPackagesEditor({ userId }: { userId: string }) {
   const queryClient = useQueryClient();
-  const { data: pkgs } = useClientPackages(userId);
+  const { data: pkgs, error: packagesError } = useClientPackages(userId);
   const [adding, setAdding] = useState(false);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["client-packages", userId] });
-  const active = (pkgs ?? []).filter((p) => !p.expired && !p.done);
+  const active = pkgs ?? [];
 
   return (
     <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
@@ -32,9 +40,10 @@ export function ClientPackagesEditor({ userId }: { userId: string }) {
           {adding ? "Fechar" : "+ Pacote em andamento"}
         </Button>
       </div>
-      {active.length === 0 && !adding ? <p className="text-muted-foreground">Nenhum pacote ativo.</p> : null}
+      {packagesError ? <p role="alert" className="text-destructive">Não foi possível carregar os pacotes.</p> : null}
+      {!packagesError && active.length === 0 && !adding ? <p className="text-muted-foreground">Nenhum pacote cadastrado.</p> : null}
       {active.map((p) => (
-        <PackageRow key={p.id} pkg={p} onSaved={refresh} />
+        <PackageRow key={`${p.id}-${p.expiresAt}-${p.items.map((i) => `${i.serviceId}:${i.remaining}`).join(",")}`} pkg={p} onSaved={refresh} />
       ))}
       {adding ? (
         <NewPackage
@@ -56,11 +65,15 @@ function PackageRow({ pkg, onSaved }: { pkg: ClientPackage; onSaved: () => void 
   const [until, setUntil] = useState(toDateInput(pkg.expiresAt));
 
   async function save() {
-    const quantities: Record<string, number> = {};
-    for (const i of pkg.items) quantities[i.serviceId] = i.used + Math.max(0, Number(left[i.serviceId]) || 0);
+    let quantities: Record<string, number>;
+    let expiresAt: string;
+    try {
+      quantities = Object.fromEntries(pkg.items.map((i) => [i.serviceId, i.used + wholeCount(left[i.serviceId])]));
+      expiresAt = endOfDayIso(until);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Dados inválidos."); return; }
     const { error } = await supabase
       .from("client_packages")
-      .update({ quantities, expires_at: endOfDayIso(until) })
+      .update({ quantities, expires_at: expiresAt })
       .eq("id", pkg.id);
     if (error) {
       toast.error("Não foi possível salvar o pacote.");
@@ -82,7 +95,7 @@ function PackageRow({ pkg, onSaved }: { pkg: ClientPackage; onSaved: () => void 
   return (
     <div className="space-y-2 rounded-md bg-muted/60 p-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium">{pkg.name}</span>
+        <span className="font-medium">{pkg.name}{pkg.expired ? " (vencido)" : pkg.done ? " (concluído)" : ""}</span>
         <Button size="icon" variant="ghost" aria-label="Remover pacote" onClick={remove}>
           <Trash2 className="size-4" />
         </Button>
@@ -143,15 +156,17 @@ function NewPackage({ userId, onDone }: { userId: string; onDone: () => void }) 
 
   async function create() {
     if (!pkgId) return;
+    let quantities: Record<string, number>;
+    let expiresAt: string;
+    try {
+      quantities = Object.fromEntries(chosen.map((i) => [i.service_id, wholeCount(left[i.service_id])]));
+      expiresAt = endOfDayIso(until);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Dados inválidos."); return; }
     setBusy(true);
-    const quantities = Object.fromEntries(chosen.map((i) => [i.service_id, Math.max(0, Number(left[i.service_id]) || 0)]));
-    const { error } = await supabase.from("client_packages").insert({
-      user_id: userId,
-      package_service_id: pkgId,
-      expires_at: endOfDayIso(until),
-      quantities,
-    });
-    setBusy(false);
+    let error: unknown = null;
+    try {
+      ({ error } = await supabase.from("client_packages").insert({ user_id: userId, package_service_id: pkgId, expires_at: expiresAt, quantities }));
+    } finally { setBusy(false); }
     if (error) {
       toast.error("Não foi possível adicionar o pacote.");
       return;

@@ -65,9 +65,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   async function signOut() {
     setOpen(false);
+    const { error } = await supabase.auth.signOut();
+    if (error) return;
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
     navigate({ to: "/entrar", replace: true });
   }
 

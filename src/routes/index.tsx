@@ -6,14 +6,17 @@ import { ThemeToggle } from "@/lib/theme";
 import { DEFAULT_HOME, HomeImg, useHomeContent } from "@/lib/home-content";
 import { BeforeAfterSection, Carousel, GallerySection, LocationSection, PillarsSection, ServicesSection, Stats } from "@/components/HomeSections";
 
-const WHATSAPP = "https://wa.me/5513998071897";
-const MAPS = "https://www.google.com/maps/place/Studio+Naylza+Reis/@-24.1618135,-46.7540683,17z";
+function whatsappLink(phone: string) {
+  let digits = phone.replace(/\D/g, "");
+  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
+  return `https://wa.me/${digits || "5513998071897"}`;
+}
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Studio Naylza Reis — Beleza em Itanhaém" },
-      { name: "description", content: "Unhas, cílios, sobrancelhas, rosto e pés em Itanhaém. Mais de 200 clientes atendidas. Agende online no Studio Naylza Reis." },
+      { name: "description", content: "Unhas, cílios, sobrancelhas, rosto e pés em Itanhaém. Agende online no Studio Naylza Reis." },
       { property: "og:title", content: "Studio Naylza Reis — Beleza em Itanhaém" },
       { property: "og:description", content: "Realce sua beleza natural com atendimento acolhedor. Agende seu horário online." },
       { property: "og:type", content: "website" },
@@ -39,6 +42,8 @@ const steps = [
 function Landing() {
   const { data } = useHomeContent();
   const c = data ?? DEFAULT_HOME;
+  const whatsapp = whatsappLink(c.phone);
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.mapsQuery || c.address)}`;
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur">
@@ -103,7 +108,7 @@ function Landing() {
 
       <BeforeAfterSection c={c} />
 
-      <LocationSection c={c} whatsapp={WHATSAPP} />
+      <LocationSection c={c} whatsapp={whatsapp} />
 
       {/* CTA */}
       <section className="bg-hero text-primary-foreground">
@@ -145,7 +150,7 @@ function Landing() {
           <div>
             <h3 className="flex items-center gap-2 font-semibold"><MapPin className="size-4 text-primary" />Endereço</h3>
             <p className="mt-2 text-sm text-muted-foreground">{c.address}</p>
-            <a href={MAPS} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">Ver no Google Maps</a>
+            <a href={maps} target="_blank" rel="noreferrer" className="text-sm text-primary hover:underline">Ver no Google Maps</a>
           </div>
           <div>
             <h3 className="flex items-center gap-2 font-semibold"><Clock className="size-4 text-primary" />Horário</h3>
@@ -154,7 +159,7 @@ function Landing() {
           <div>
             <h3 className="flex items-center gap-2 font-semibold"><CalendarCheck className="size-4 text-primary" />Contato</h3>
             <div className="mt-2 flex flex-col gap-1 text-sm">
-              <a href={WHATSAPP} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-primary hover:underline"><MessageCircle className="size-4" />(13) 99807-1897</a>
+              <a href={whatsapp} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-primary hover:underline"><MessageCircle className="size-4" />{c.phone}</a>
               <a href="https://www.instagram.com/studio_naylzareis" target="_blank" rel="noreferrer" className="flex items-center gap-2 text-primary hover:underline"><Instagram className="size-4" />Instagram</a>
             </div>
           </div>

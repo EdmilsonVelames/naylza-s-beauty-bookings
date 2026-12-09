@@ -102,11 +102,16 @@ function AdminServices() {
   }
 
   async function save() {
+    const price = Number(form.price.replace(/\./g, "").replace(",", "."));
+    const duration = Number(form.duration);
+    if (!form.name.trim()) { toast.error("Informe o nome do serviço."); return; }
+    if (!form.price.trim() || !Number.isFinite(price) || price < 0) { toast.error("Informe um preço válido."); return; }
+    if (!Number.isInteger(duration) || duration <= 0 || duration > 720) { toast.error("Informe a duração em minutos inteiros."); return; }
     const payload = {
-      name: form.name,
+      name: form.name.trim(),
       description: form.description,
-      price_cents: Math.round(Number(form.price.replace(",", ".")) * 100) || 0,
-      duration_min: Number(form.duration) || 60,
+      price_cents: Math.round(price * 100),
+      duration_min: duration,
       category_id: form.category || null,
       image_url: form.image,
     };
@@ -132,6 +137,8 @@ function AdminServices() {
     }
     toast.success("Serviço removido.");
     queryClient.invalidateQueries({ queryKey: ["services-admin"] });
+    queryClient.invalidateQueries({ queryKey: ["services"] });
+    queryClient.invalidateQueries({ queryKey: ["promo-services"] });
   }
 
   if (loadingRole) return <p className="text-sm text-muted-foreground">Carregando…</p>;
@@ -717,7 +724,9 @@ function PackageManager({
       return data;
     },
   });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["package-items", pkg.id] });
+  const refresh = () => {
+    for (const queryKey of [["package-items", pkg.id], ["all-package-items"], ["client-packages"]]) queryClient.invalidateQueries({ queryKey });
+  };
 
   async function saveDays() {
     const { error } = await supabase.from("services").update({ package_days: Math.max(1, Number(days) || 30) }).eq("id", pkg.id);
@@ -729,9 +738,11 @@ function PackageManager({
     queryClient.invalidateQueries({ queryKey: ["services-admin"] });
   }
   async function add() {
+    const quantity = Number(qty), every = Number(interval);
     if (!svc) return;
+    if (!Number.isInteger(quantity) || quantity < 1 || !Number.isInteger(every) || every < 0) { toast.error("Informe quantidade e intervalo em números inteiros."); return; }
     const { error } = await supabase.from("package_items").upsert(
-      { package_service_id: pkg.id, service_id: svc, quantity: Math.max(1, Number(qty) || 1), interval_days: Math.max(0, Number(interval) || 0) },
+      { package_service_id: pkg.id, service_id: svc, quantity, interval_days: every },
       { onConflict: "package_service_id,service_id" },
     );
     if (error) {
@@ -747,7 +758,8 @@ function PackageManager({
     refresh();
   }
   async function del(id: string) {
-    await supabase.from("package_items").delete().eq("id", id);
+    const { error } = await supabase.from("package_items").delete().eq("id", id);
+    if (error) { toast.error("Não foi possível remover."); return; }
     refresh();
   }
 

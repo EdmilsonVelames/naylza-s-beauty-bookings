@@ -184,22 +184,22 @@ export function LocationSection({ c, whatsapp }: { c: HomeContent; whatsapp: str
       <p className="text-center text-xs uppercase tracking-widest text-muted-foreground">Localização</p>
       <h2 className="mt-2 text-center text-4xl">Venha nos <em className="font-display italic text-primary">visitar.</em></h2>
       <p className="mx-auto mt-3 max-w-xl text-center text-muted-foreground">Estamos bem no centro de Itanhaém, em um espaço pensado para o seu conforto.</p>
-      <div className="mt-10 grid gap-6 md:grid-cols-2">
+      <div className="mt-10 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2">
         <iframe
           title="Mapa do Studio Naylza Reis"
           src={`https://www.google.com/maps?q=${q}&output=embed`}
           loading="lazy"
-          className="min-h-80 w-full rounded-2xl border border-border [filter:sepia(0.25)_saturate(0.85)] dark:[filter:invert(0.9)_hue-rotate(180deg)_saturate(0.6)]"
+          className="min-h-80 w-full min-w-0 max-w-full rounded-2xl border border-border [filter:sepia(0.25)_saturate(0.85)] dark:[filter:invert(0.9)_hue-rotate(180deg)_saturate(0.6)]"
         />
-        <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card/40 p-8">
+        <div className="flex min-w-0 flex-col gap-6 rounded-2xl border border-border bg-card/40 p-5 sm:p-8">
           <Info icon={MapPin} label="Endereço" text={c.address} />
           <Info icon={Clock} label="Horário" text={c.hours} />
           <Info icon={Phone} label="Contato" text={c.phone} />
           <div className="mt-auto flex flex-col gap-3 sm:flex-row">
-            <Button asChild variant="outline" className="tracking-widest">
+            <Button asChild variant="outline" className="h-auto min-h-10 whitespace-normal text-center tracking-wider">
               <a href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noreferrer">ABRIR NO GOOGLE MAPS <ExternalLink className="size-4" /></a>
             </Button>
-            <Button asChild className="tracking-widest">
+            <Button asChild className="h-auto min-h-10 whitespace-normal text-center tracking-wider">
               <a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle className="size-4" /> FALAR NO WHATSAPP</a>
             </Button>
           </div>
@@ -213,9 +213,9 @@ function Info({ icon: Icon, label, text }: { icon: typeof MapPin; label: string;
   return (
     <div className="flex gap-4">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-primary"><Icon className="size-4" /></span>
-      <div>
+      <div className="min-w-0">
         <p className="text-xs uppercase tracking-widest text-muted-foreground">{label}</p>
-        <p className="mt-1">{text}</p>
+        <p className="mt-1 break-words">{text}</p>
       </div>
     </div>
   );

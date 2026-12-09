@@ -11,8 +11,11 @@ export function useAuth() {
       setSession(s);
       setLoading(false);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    supabase.auth.getSession().then(({ data, error }) => {
+      setSession(error ? null : data.session);
+      setLoading(false);
+    }).catch(() => {
+      setSession(null);
       setLoading(false);
     });
     return () => sub.subscription.unsubscribe();
