@@ -332,6 +332,25 @@ export type Database = {
           },
         ]
       }
+      phone_auth_attempts: {
+        Row: {
+          attempts: number
+          key_hash: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          key_hash: string
+          window_started_at?: string
+        }
+        Update: {
+          attempts?: number
+          key_hash?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       professional_days_off: {
         Row: {
           day: string
@@ -849,6 +868,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_phone_auth_attempt: {
+        Args: { _key: string; _limit: number }
+        Returns: boolean
+      }
       confirm_deposit_manual: {
         Args: { _appointment_id: string; _method: string }
         Returns: undefined
@@ -884,9 +907,16 @@ export type Database = {
           name: string
         }[]
       }
+      normalize_login_phone: { Args: { _phone: string }; Returns: string }
       package_remaining: {
         Args: { _cp: string; _service: string }
         Returns: number
+      }
+      phone_profile_ids: {
+        Args: { _phone: string }
+        Returns: {
+          id: string
+        }[]
       }
       professional_id_of: { Args: { _user_id: string }; Returns: string }
       professionals_admin: {

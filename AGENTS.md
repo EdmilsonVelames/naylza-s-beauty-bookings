@@ -11,3 +11,5 @@
 
 - Team access (is_staff, professional_id_of, is_client_of_professional, useMyProfessional via my_professional()) only counts active professionals; why: a deactivated professional must lose staff access everywhere.
 - professionals: anon/authenticated get column-level SELECT on public columns only; commission_percent and user_id are read via professionals_admin()/my_professional(); why: those columns are private to the admin.
+- Phone login resolves private profile identities only server-side and uses standard password auth with durable attempt limits; why: callers must never discover account emails or bypass password checks.
+- Normalize Brazilian phone login identities consistently in TypeScript and PostgreSQL, rejecting duplicate new/changed profile numbers; why: punctuation must not select different accounts and old duplicates must not silently sign into the wrong account.

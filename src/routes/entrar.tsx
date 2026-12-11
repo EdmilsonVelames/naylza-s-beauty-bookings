@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/PasswordInput";
 import { SALON_NAME } from "@/lib/salon";
+import { useServerFn } from "@tanstack/react-start";
+import { phonePasswordAuth } from "@/lib/phone-auth.functions";
+import { normalizeLoginPhone } from "@/lib/phone-auth";
 
 export const Route = createFileRoute("/entrar")({
   head: () => ({
@@ -17,13 +20,15 @@ export const Route = createFileRoute("/entrar")({
       {
         name: "description",
         content:
-          "Acesse sua conta para agendar horários no Salão Naylza Reis.",
+          "Entre com telefone e senha para agendar horários no Salão Naylza Reis.",
       },
       { property: "og:title", content: "Entrar — Salão Naylza Reis" },
       {
         property: "og:description",
         content: "Agende cortes, coloração e maquiagem no Salão Naylza Reis.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -32,15 +37,24 @@ export const Route = createFileRoute("/entrar")({
 function AuthPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [legacyEmail, setLegacyEmail] = useState(false);
+  const [help, setHelp] = useState(false);
+  const phoneAuth = useServerFn(phonePasswordAuth);
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [remember, setRemember] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("naylza.remember.email");
-    if (saved) {
-      setEmail(saved);
+    const savedPhone = localStorage.getItem("naylza.remember.phone");
+    const savedEmail = localStorage.getItem("naylza.remember.email");
+    if (savedPhone) {
+      setPhone(savedPhone);
+      setRemember(true);
+    } else if (savedEmail) {
+      setEmail(savedEmail);
+      setLegacyEmail(true);
       setRemember(true);
     }
   }, []);
@@ -50,27 +64,40 @@ function AuthPage() {
       window.location.replace(`/reset-password${window.location.hash}`);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) navigate({ to: "/dashboard", replace: true });
     });
   }, [navigate]);
 
   const validEmail = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  function rememberIdentity() {
+    localStorage.removeItem("naylza.remember.email");
+    localStorage.removeItem("naylza.remember.phone");
+    if (remember) localStorage.setItem(legacyEmail ? "naylza.remember.email" : "naylza.remember.phone", legacyEmail ? email.trim() : normalizeLoginPhone(phone) ?? phone);
+  }
   async function handleSignIn() {
-    if (!validEmail() || !password) { toast.error("Informe e-mail e senha."); return; }
+    if (!(legacyEmail ? validEmail() : normalizeLoginPhone(phone)) || !password) { toast.error(legacyEmail ? "Informe e-mail e senha." : "Informe telefone com DDD e senha."); return; }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
-    if (error) {
-      toast.error("Não foi possível entrar. Verifique e-mail e senha.");
-      return;
+    try {
+      if (legacyEmail) {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw new Error("Não foi possível entrar. Verifique e-mail e senha.");
+      } else {
+        const session = await phoneAuth({ data: { mode: "signin", phone, password } });
+        const { error } = await supabase.auth.setSession(session);
+        if (error) throw new Error("Não foi possível entrar. Tente novamente.");
+      }
+      rememberIdentity();
+      await navigate({ to: "/dashboard", replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível entrar. Tente novamente.");
+    } finally {
+      setLoading(false);
     }
-    if (remember) localStorage.setItem("naylza.remember.email", email);
-    else localStorage.removeItem("naylza.remember.email");
-    navigate({ to: "/dashboard", replace: true });
   }
 
   async function handleForgot() {
+    if (!legacyEmail) { setHelp(true); return; }
     if (!validEmail()) {
       toast.error("Digite seu e-mail no campo acima.");
       return;
@@ -88,24 +115,20 @@ function AuthPage() {
   }
 
   async function handleSignUp() {
-    if (name.trim().length < 2 || !validEmail() || password.length < 6) { toast.error("Informe nome, e-mail válido e senha com pelo menos 6 caracteres."); return; }
+    if (name.trim().length < 2 || !normalizeLoginPhone(phone) || password.length < 6 || password.length > 72) { toast.error("Informe nome, telefone com DDD e senha entre 6 e 72 caracteres."); return; }
     setLoading(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: window.location.origin,
-        data: { full_name: name },
-      },
-    });
-    setLoading(false);
-    if (error) {
-      toast.error(error.message);
-      return;
+    try {
+      const session = await phoneAuth({ data: { mode: "signup", phone, password, name: name.trim() } });
+      const { error } = await supabase.auth.setSession(session);
+      if (error) throw new Error("Conta criada, mas não foi possível entrar. Tente entrar com telefone e senha.");
+      rememberIdentity();
+      toast.success("Conta criada! Bem-vinda ao salão.");
+      await navigate({ to: "/dashboard", replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível criar a conta.");
+    } finally {
+      setLoading(false);
     }
-    if (!data.session) { toast.success("Conta criada. Confira seu e-mail para confirmar o acesso."); return; }
-    toast.success("Conta criada! Bem-vinda ao salão.");
-    navigate({ to: "/dashboard", replace: true });
   }
 
   return (
@@ -139,7 +162,7 @@ function AuthPage() {
           </div>
           <h2 className="font-display text-3xl">Entrar ou criar conta</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Use seu e-mail para acessar sua agenda.
+            {legacyEmail ? "Acesse sua conta antiga com e-mail." : "Use seu telefone e senha para acessar sua agenda."}
           </p>
 
           <form
@@ -150,7 +173,7 @@ function AuthPage() {
               void handleSignIn();
             }}
           >
-            <div className="space-y-1.5">
+            {!legacyEmail && <div className="space-y-1.5">
               <Label htmlFor="name">Nome (para nova conta)</Label>
               <Input
                 id="name"
@@ -158,8 +181,8 @@ function AuthPage() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Seu nome completo"
               />
-            </div>
-            <div className="space-y-1.5">
+            </div>}
+            {legacyEmail ? <div className="space-y-1.5">
               <Label htmlFor="email">E-mail</Label>
               <Input
                 id="email"
@@ -170,7 +193,10 @@ function AuthPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="voce@email.com"
               />
-            </div>
+            </div> : <div className="space-y-1.5">
+              <Label htmlFor="phone">Telefone com DDD</Label>
+              <Input id="phone" type="tel" name="phone" autoComplete="tel" maxLength={30} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(13) 99999-9999" />
+            </div>}
             <div className="space-y-1.5">
               <Label htmlFor="password">Senha</Label>
               <PasswordInput
@@ -190,12 +216,12 @@ function AuthPage() {
                 onChange={(e) => setRemember(e.target.checked)}
                 className="size-4 accent-primary"
               />
-              Lembrar meu e-mail
+              {legacyEmail ? "Lembrar meu e-mail" : "Lembrar meu telefone"}
             </label>
             <Button type="submit" className="w-full" disabled={loading}>
               Entrar
             </Button>
-            <Button
+            {!legacyEmail && <Button
               type="button"
               variant="outline"
               className="w-full"
@@ -203,15 +229,20 @@ function AuthPage() {
               onClick={handleSignUp}
             >
               Criar conta
-            </Button>
-            <button
+            </Button>}
+            <Button
               type="button"
+              variant="link"
               onClick={handleForgot}
               disabled={loading}
-              className="w-full text-center text-sm text-primary underline-offset-4 hover:underline"
+              className="w-full"
             >
               Esqueci minha senha
-            </button>
+            </Button>
+            {help && !legacyEmail && <p role="status" className="text-sm text-muted-foreground">Peça à administradora do salão para redefinir sua senha. A entrada por telefone não envia recuperação por e-mail ou SMS.</p>}
+            <Button type="button" variant="link" className="h-auto w-full whitespace-normal" disabled={loading} onClick={() => { setLegacyEmail((value) => !value); setHelp(false); }}>
+              {legacyEmail ? "Entrar com telefone" : "Minha conta antiga usa e-mail"}
+            </Button>
           </form>
         </div>
       </div>

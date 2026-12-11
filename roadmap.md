@@ -1,5 +1,10 @@
 # Auditoria do sistema
 
+## Entrada por telefone
+- [ ] Implementar telefone e senha preservando contas existentes.
+- [ ] Conferir entrada, telefone duplicado, cadastro e recuperação pela administradora.
+- [ ] Liberar acesso imediato para novas contas, sem confirmação, conforme aprovado.
+
 - [x] Inspecionar código, logs, definições do banco e páginas acessíveis.
 - [x] Registrar problemas confirmados, impactos e verificações propostas.
 - [x] Etapa 1: preços, confirmação, cancelamento, falhas de leitura e recuperação do pagamento.
