@@ -101,7 +101,7 @@ function Professionals() {
   const { data } = useQuery({
     queryKey: ["professionals-admin"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("professionals").select("*").order("name");
+      const { data, error } = await supabase.rpc("professionals_admin");
       if (error) throw error;
       return data;
     },

@@ -40,13 +40,9 @@ export function useMyProfessional() {
     queryFn: async () => {
       const { data: userData } = await supabase.auth.getUser();
       if (!userData.user) return null;
-      const { data } = await supabase
-        .from("professionals")
-        .select("id, name")
-        .eq("user_id", userData.user.id)
-        .eq("active", true)
-        .maybeSingle();
-      return data ?? null;
+      const { data, error } = await supabase.rpc("my_professional");
+      if (error) throw error;
+      return data?.[0] ?? null;
     },
   });
 }

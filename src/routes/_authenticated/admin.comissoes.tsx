@@ -39,7 +39,7 @@ function Comissoes() {
     enabled: isStaff,
     queryFn: async () => {
       const [pros, appts] = await Promise.all([
-        supabase.from("professionals").select("id, name, commission_percent").order("name"),
+        supabase.rpc("professionals_admin"),
         supabase
           .from("appointments")
           .select("professional_id, paid_cents, starts_at")

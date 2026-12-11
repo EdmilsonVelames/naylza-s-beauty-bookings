@@ -9,4 +9,5 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Team access (is_staff, professional_id_of, is_client_of_professional, useMyProfessional) only counts active professionals; why: a deactivated professional must lose staff access everywhere.
+- Team access (is_staff, professional_id_of, is_client_of_professional, useMyProfessional via my_professional()) only counts active professionals; why: a deactivated professional must lose staff access everywhere.
+- professionals: anon/authenticated get column-level SELECT on public columns only; commission_percent and user_id are read via professionals_admin()/my_professional(); why: those columns are private to the admin.

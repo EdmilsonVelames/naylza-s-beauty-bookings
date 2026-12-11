@@ -45,7 +45,7 @@ function AdminSchedule() {
   const { data: allProfessionals } = useQuery({
     queryKey: ["professionals"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("professionals").select("*").order("name");
+      const { data, error } = await supabase.from("professionals").select("id, name, specialty, active, open_time, close_time, break_start, break_end, allow_past_closing").order("name");
       if (error) throw error;
       return data;
     },

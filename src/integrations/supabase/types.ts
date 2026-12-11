@@ -877,11 +877,40 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      my_professional: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       package_remaining: {
         Args: { _cp: string; _service: string }
         Returns: number
       }
       professional_id_of: { Args: { _user_id: string }; Returns: string }
+      professionals_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          allow_past_closing: boolean | null
+          break_end: string | null
+          break_start: string | null
+          close_time: string | null
+          commission_percent: number
+          id: string
+          name: string
+          open_time: string | null
+          specialty: string
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "professionals"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       register_manual_payment: {
         Args: {
           _amount_cents: number

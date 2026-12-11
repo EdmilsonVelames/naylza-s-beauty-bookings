@@ -197,6 +197,20 @@
       "when": 1796852970639,
       "tag": "0027_inactive_professional_no_team_access",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796963716285,
+      "tag": "0028_professionals_hide_private_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796963746940,
+      "tag": "0029_professionals_admin_own_row",
+      "breakpoints": true
     }
   ]
 }

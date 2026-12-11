@@ -164,7 +164,7 @@ function Booking() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("professionals")
-        .select("*")
+        .select("id, name, specialty, active, open_time, close_time, break_start, break_end, allow_past_closing")
         .eq("active", true)
         .order("name");
       if (error) throw error;
