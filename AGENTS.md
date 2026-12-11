@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Team access (is_staff, professional_id_of, is_client_of_professional, useMyProfessional) only counts active professionals; why: a deactivated professional must lose staff access everywhere.
