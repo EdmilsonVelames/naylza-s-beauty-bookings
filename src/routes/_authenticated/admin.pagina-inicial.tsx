@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authenticated/admin/pagina-inicial")({
       { name: "description", content: "Troque fotos, textos e serviços da página inicial do Studio Naylza Reis." },
       { property: "og:title", content: "Editar página inicial — Studio Naylza Reis" },
       { property: "og:description", content: "Troque fotos, textos e serviços da página inicial." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Page,

@@ -19,6 +19,8 @@ export const Route = createFileRoute("/_authenticated/confirmation")({
       { name: "description", content: "Confira o estado da sua reserva e os valores do atendimento." },
       { property: "og:title", content: "Agendamento confirmado — Salão Naylza Reis" },
       { property: "og:description", content: "Confira o estado da sua reserva e os valores do atendimento." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Confirmation,

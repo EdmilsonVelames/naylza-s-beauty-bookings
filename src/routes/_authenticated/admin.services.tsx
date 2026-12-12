@@ -34,6 +34,8 @@ export const Route = createFileRoute("/_authenticated/admin/services")({
       { name: "description", content: "Cadastre serviços, preços e durações do salão." },
       { property: "og:title", content: "Gerenciar serviços — Salão Naylza Reis" },
       { property: "og:description", content: "Cadastre serviços, preços e durações do salão." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminServices,

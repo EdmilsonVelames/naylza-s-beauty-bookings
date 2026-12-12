@@ -15,6 +15,8 @@ export const Route = createFileRoute("/_authenticated/checkout")({
       { name: "description", content: "Confira o valor antecipado e confirme sua reserva." },
       { property: "og:title", content: "Pagamento antecipado — Salão Naylza Reis" },
       { property: "og:description", content: "Confira o valor antecipado e confirme sua reserva." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Checkout,

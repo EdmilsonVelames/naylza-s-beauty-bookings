@@ -47,6 +47,8 @@ export const Route = createFileRoute("/_authenticated/booking")({
       { name: "description", content: "Escolha serviço, profissional, data e horário." },
       { property: "og:title", content: "Novo agendamento — Salão Naylza Reis" },
       { property: "og:description", content: "Escolha serviço, profissional, data e horário." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Booking,

@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { name: "description", content: "Veja seus próximos horários e pagamentos no salão." },
       { property: "og:title", content: "Início — Salão Naylza Reis" },
       { property: "og:description", content: "Seus próximos horários e pagamentos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Dashboard,

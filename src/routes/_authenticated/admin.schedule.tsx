@@ -18,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/admin/schedule")({
       { name: "description", content: "Gerencie a agenda das profissionais do salão." },
       { property: "og:title", content: "Agenda do salão — Naylza Reis" },
       { property: "og:description", content: "Gerencie a agenda das profissionais do salão." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminSchedule,

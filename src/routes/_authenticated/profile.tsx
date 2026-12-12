@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/profile")({
       { name: "description", content: "Atualize seus dados pessoais e de contato." },
       { property: "og:title", content: "Meu perfil — Salão Naylza Reis" },
       { property: "og:description", content: "Atualize seus dados pessoais e de contato." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Profile,

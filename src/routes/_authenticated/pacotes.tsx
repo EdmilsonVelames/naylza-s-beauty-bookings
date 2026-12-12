@@ -12,6 +12,8 @@ export const Route = createFileRoute("/_authenticated/pacotes")({
       { name: "description", content: "Acompanhe os procedimentos que ainda restam nos seus pacotes." },
       { property: "og:title", content: "Meus pacotes — Salão Naylza Reis" },
       { property: "og:description", content: "Procedimentos restantes nos seus pacotes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Pacotes,

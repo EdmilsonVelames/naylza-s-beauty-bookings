@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/admin/promocoes")({
       { name: "description", content: "Crie e edite promoções dos serviços do salão." },
       { property: "og:title", content: "Promoções — Salão Naylza Reis" },
       { property: "og:description", content: "Crie e edite promoções dos serviços do salão." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Promocoes,

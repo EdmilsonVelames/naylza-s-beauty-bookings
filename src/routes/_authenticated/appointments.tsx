@@ -18,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/appointments")({
       { name: "description", content: "Acompanhe seus horários e o status de pagamento." },
       { property: "og:title", content: "Meus agendamentos — Salão Naylza Reis" },
       { property: "og:description", content: "Acompanhe seus horários e o status de pagamento." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Appointments,

@@ -31,6 +31,8 @@ export const Route = createFileRoute("/_authenticated/admin/salon")({
         property: "og:description",
         content: "Gerencie profissionais, salas e valores do Salão Naylza Reis.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminSalon,
