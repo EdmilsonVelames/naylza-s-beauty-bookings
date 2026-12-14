@@ -1,5 +1,11 @@
 # Auditoria do sistema
 
+## Fotos das profissionais
+- [x] Adicionar foto gerenciada pela administradora, separada da foto privada da conta.
+- [x] Mostrar foto e nome na escolha da profissional no agendamento.
+- [x] Conferir seleção real e exibição de foto no computador e celular; envio conferido com respostas simuladas.
+- [ ] Cadastrar e conferir fotos reais — depende das fotos da administradora; envio real ainda não testado.
+
 ## Entrada por telefone
 - [x] Implementar telefone e senha preservando contas existentes.
 - [x] Conferir entrada, telefone duplicado, cadastro e recuperação pela administradora.

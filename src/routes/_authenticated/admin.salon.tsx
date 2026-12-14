@@ -5,6 +5,7 @@ import { THEME_PRESETS, themeVars } from "@/lib/theme";
 import { toast } from "sonner";
 import { Check, ImagePlus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { SalonImage, uploadSalonImage } from "@/lib/images";
+import { ProfessionalPhoto } from "@/components/ProfessionalPhoto";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,6 +89,44 @@ function AdminSalon() {
           <div className="mt-6"><Look /></div>
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function ProfessionalPhotoEditor({ professionalId, name, path, onSaved }: { professionalId: string; name: string; path: string; onSaved: () => void }) {
+  const [busy, setBusy] = useState(false);
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      toast.error("Escolha uma foto JPG, PNG ou WebP de até 5 MB.");
+      return;
+    }
+    setBusy(true);
+    let uploaded: string | undefined;
+    try {
+      uploaded = await uploadSalonImage(file, `professionals/${professionalId}`);
+      const { error } = await supabase.from("professionals").update({ image_url: uploaded }).eq("id", professionalId).select("id").single();
+      if (error) throw error;
+      toast.success("Foto da profissional atualizada.");
+      onSaved();
+    } catch {
+      if (uploaded) await supabase.storage.from("salon-images").remove([uploaded]);
+      toast.error("Não foi possível salvar a foto da profissional.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex w-28 shrink-0 flex-col items-center gap-2 text-center">
+      <ProfessionalPhoto path={path} name={name} className="size-20" />
+      <Label htmlFor={`professional-photo-${professionalId}`} className="cursor-pointer text-sm text-primary underline underline-offset-4">
+        {busy ? "Enviando…" : path ? "Trocar foto" : "Adicionar foto"}
+      </Label>
+      <input id={`professional-photo-${professionalId}`} aria-label={`Foto de ${name}`} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy}
+        onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+      <p className="text-xs text-muted-foreground">Visível para clientes ao agendar.</p>
     </div>
   );
 }
@@ -211,7 +250,8 @@ function Professionals() {
             </li>
           ) : (
             <li key={p.id} className="surface-card flex flex-wrap items-center gap-4 p-4">
-              <div className="flex-1">
+              <ProfessionalPhotoEditor professionalId={p.id} name={p.name} path={p.image_url} onSaved={refresh} />
+              <div className="min-w-0 flex-1">
                 <p className="font-medium">{p.name}</p>
                 <p className="text-sm text-muted-foreground">{p.specialty}</p>
                 <AccountLink professionalId={p.id} userId={p.user_id} onSaved={refresh} />

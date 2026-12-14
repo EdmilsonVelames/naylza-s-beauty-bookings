@@ -36,6 +36,7 @@ import { staffCreateClient } from "@/lib/clients.functions";
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SalonImage } from "@/lib/images";
+import { ProfessionalPhoto } from "@/components/ProfessionalPhoto";
 import { PickCalendar, useDaysOff } from "@/components/ScheduleTools";
 import { activePackageFor, useClientPackages } from "@/lib/packages";
 import { useAuth } from "@/hooks/useAuth";
@@ -166,7 +167,7 @@ function Booking() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("professionals")
-        .select("id, name, specialty, active, open_time, close_time, break_start, break_end, allow_past_closing")
+        .select("id, name, specialty, active, open_time, close_time, break_start, break_end, allow_past_closing, image_url")
         .eq("active", true)
         .order("name");
       if (error) throw error;
@@ -555,11 +556,8 @@ function Booking() {
 
       <section className="space-y-3">
         <h2 className="font-display text-2xl">2. Profissional</h2>
-        <Select value={professionalId} onValueChange={setProfessionalId}>
-          <SelectTrigger className="w-full sm:w-80">
-            <SelectValue placeholder="Escolha a profissional" />
-          </SelectTrigger>
-          <SelectContent>
+        <p className="text-sm text-muted-foreground">Escolha quem vai realizar seu procedimento.</p>
+        <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Escolha a profissional">
             {(professionals ?? [])
               .filter((p) => isAdmin || !myPro || p.id === myPro.id)
               .filter((p) => {
@@ -568,12 +566,13 @@ function Booking() {
                 return mine.length === 0 || mine.some((l) => l.service_id === serviceId);
               })
               .map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name} — {p.specialty}
-              </SelectItem>
+              <button key={p.id} type="button" aria-label={`Escolher ${p.name}`} aria-pressed={professionalId === p.id} onClick={() => setProfessionalId(p.id)}
+                className={cn("flex min-w-0 items-center gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring", professionalId === p.id ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-secondary")}>
+                <ProfessionalPhoto path={p.image_url} name={p.name} />
+                <span className="min-w-0 flex-1"><span className="block font-medium break-words">{p.name}</span><span className="block text-sm text-muted-foreground break-words">{p.specialty}</span></span>
+              </button>
             ))}
-          </SelectContent>
-        </Select>
+        </div>
       </section>
 
       <section className="space-y-3">

@@ -463,6 +463,7 @@ export type Database = {
           close_time: string | null
           commission_percent: number
           id: string
+          image_url: string
           name: string
           open_time: string | null
           specialty: string
@@ -477,6 +478,7 @@ export type Database = {
           close_time?: string | null
           commission_percent?: number
           id?: string
+          image_url?: string
           name: string
           open_time?: string | null
           specialty?: string
@@ -490,6 +492,7 @@ export type Database = {
           close_time?: string | null
           commission_percent?: number
           id?: string
+          image_url?: string
           name?: string
           open_time?: string | null
           specialty?: string
@@ -932,6 +935,7 @@ export type Database = {
           close_time: string | null
           commission_percent: number
           id: string
+          image_url: string
           name: string
           open_time: string | null
           specialty: string

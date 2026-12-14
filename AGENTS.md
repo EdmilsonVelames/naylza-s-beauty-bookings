@@ -13,3 +13,4 @@
 - professionals: anon/authenticated get column-level SELECT on public columns only; commission_percent and user_id are read via professionals_admin()/my_professional(); why: those columns are private to the admin.
 - Phone login resolves private profile identities only server-side and uses standard password auth with durable attempt limits; why: callers must never discover account emails or bypass password checks.
 - Normalize Brazilian phone login identities consistently in TypeScript and PostgreSQL, rejecting duplicate new/changed profile numbers; why: punctuation must not select different accounts and old duplicates must not silently sign into the wrong account.
+- Professional booking photos use professionals.image_url and salon-images with the shared ProfessionalPhoto component, not profiles.avatar_url; why: client-visible salon photos must not expose private account avatars.
