@@ -37,6 +37,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SalonImage } from "@/lib/images";
 import { ProfessionalPhoto } from "@/components/ProfessionalPhoto";
+import { professionalAvatarUrls } from "@/lib/professional-photos.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { PickCalendar, useDaysOff } from "@/components/ScheduleTools";
 import { activePackageFor, useClientPackages } from "@/lib/packages";
 import { useAuth } from "@/hooks/useAuth";
@@ -174,6 +176,9 @@ function Booking() {
       return data;
     },
   });
+
+  const fetchAvatars = useServerFn(professionalAvatarUrls);
+  const { data: proAvatars } = useQuery({ queryKey: ["professional-avatars"], staleTime: 50 * 60_000, queryFn: () => fetchAvatars() });
 
   const { data: proServices } = useQuery({
     queryKey: ["professional-services"],
@@ -568,7 +573,7 @@ function Booking() {
               .map((p) => (
               <button key={p.id} type="button" aria-label={`Escolher ${p.name}`} aria-pressed={professionalId === p.id} onClick={() => setProfessionalId(p.id)}
                 className={cn("flex min-w-0 items-center gap-3 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring", professionalId === p.id ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-secondary")}>
-                <ProfessionalPhoto path={p.image_url} name={p.name} />
+                <ProfessionalPhoto path={p.image_url} avatarUrl={proAvatars?.[p.id]} name={p.name} />
                 <span className="min-w-0 flex-1"><span className="block font-medium break-words">{p.name}</span><span className="block text-sm text-muted-foreground break-words">{p.specialty}</span></span>
               </button>
             ))}
