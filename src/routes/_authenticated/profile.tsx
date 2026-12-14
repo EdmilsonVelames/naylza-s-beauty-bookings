@@ -105,7 +105,7 @@ function Profile() {
     <div className="mx-auto max-w-lg space-y-6">
       <div>
         <h1 className="font-display text-4xl">Meu perfil</h1>
-        <p className="mt-1 text-muted-foreground">Mantenha seus dados de contato atualizados.</p>
+        <p className="mt-1 text-muted-foreground">Altere seu nome, foto e dados de contato aqui.</p>
       </div>
 
       <div className="surface-card space-y-4 p-6">
@@ -120,8 +120,9 @@ function Profile() {
           </div>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="nome">Nome</Label>
-          <Input id="nome" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          <Label htmlFor="nome">Nome do perfil</Label>
+          <Input id="nome" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} aria-describedby="nome-ajuda" />
+          <p id="nome-ajuda" className="text-xs text-muted-foreground">Para trocar seu nome, edite este campo e clique em Salvar alterações.</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="tel">Telefone</Label>
@@ -139,7 +140,7 @@ function Profile() {
         </div>
         <div className="flex flex-wrap gap-2 pt-2">
           <Button disabled={saving} onClick={save}>
-            Salvar
+            {saving ? "Salvando…" : "Salvar alterações"}
           </Button>
           <Button variant="outline" onClick={signOut}>
             Sair
