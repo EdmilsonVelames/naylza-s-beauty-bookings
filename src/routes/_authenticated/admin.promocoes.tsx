@@ -320,7 +320,7 @@ function Promocoes() {
                   <Input type="time" value={form.end_time} onChange={(e) => set({ end_time: e.target.value })} />
                 </div>
               </div>
-              <p className="-mt-3 text-xs text-muted-foreground">Datas e horas valem para o dia do atendimento.</p>
+              <p className="-mt-3 text-xs text-muted-foreground">Datas e horas valem para o dia do atendimento. Para mais de uma faixa de horário (ex.: 06:00–08:00 e 21:00–23:00), use "Duplicar" e mude o horário na cópia.</p>
 
               <div className="space-y-2">
                 <Label>Dias da semana</Label>
