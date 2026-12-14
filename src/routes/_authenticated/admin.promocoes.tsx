@@ -33,7 +33,7 @@ type Form = {
   title: string;
   description: string;
   badge_text: string;
-  discount_type: "percent" | "fixed" | "price";
+  discount_type: "percent" | "fixed" | "price" | "extra";
   value: string;
   service_ids: string[];
   starts_on: string;
@@ -170,7 +170,7 @@ function Promocoes() {
         <div>
           <h1 className="font-display text-4xl">Promoções</h1>
           <p className="mt-1 text-muted-foreground">
-            O desconto aparece no agendamento e já entra no valor cobrado.
+            Descontos e valores adicionais por dia e horário entram direto no valor cobrado.
           </p>
         </div>
         <Button onClick={() => setForm({ ...empty })}>
@@ -246,12 +246,13 @@ function Promocoes() {
               </div>
 
               <div className="space-y-2">
-                <Label>Tipo de desconto</Label>
+                <Label>Tipo</Label>
                 <div className="flex flex-wrap gap-2">
                   {([
                     ["percent", "Porcentagem (%)"],
                     ["fixed", "Valor em reais (R$ a menos)"],
                     ["price", "Preço fixo promocional"],
+                    ["extra", "Valor adicional (R$ a mais)"],
                   ] as const).map(([k, l]) => (
                     <Button key={k} type="button" size="sm" variant={form.discount_type === k ? "default" : "outline"} onClick={() => set({ discount_type: k })}>
                       {l}
@@ -262,6 +263,11 @@ function Promocoes() {
                   <span className="text-sm text-muted-foreground">{form.discount_type === "percent" ? "%" : "R$"}</span>
                   <Input inputMode="decimal" value={form.value} onChange={(e) => set({ value: e.target.value })} />
                 </div>
+                {form.discount_type === "extra" ? (
+                  <p className="text-xs text-muted-foreground">
+                    O valor é somado ao preço nos dias e horários escolhidos abaixo. Não aparece como promoção para as clientes.
+                  </p>
+                ) : null}
               </div>
 
               <div className="space-y-2">

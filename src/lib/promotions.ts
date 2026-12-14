@@ -36,33 +36,41 @@ export function promoApplies(p: Promotion, serviceId: string, startsAt: string) 
 
 /** A promoção ainda pode valer em algum dia (para mostrar no Início e na lista de serviços). */
 export function promoCurrent(p: Promotion, now = new Date().toISOString()) {
-  if (!p.active) return false;
+  if (!p.active || p.discount_type === "extra") return false;
   const { date } = localParts(now);
   return !p.ends_on || date <= p.ends_on;
 }
 
 export function discountedPrice(p: Promotion, priceCents: number) {
+  if (p.discount_type === "extra") return priceCents + p.discount_value;
   if (p.discount_type === "percent") return Math.max(0, Math.round(priceCents * (1 - Math.min(100, p.discount_value) / 100)));
   if (p.discount_type === "fixed") return Math.max(0, priceCents - p.discount_value);
   return Math.min(priceCents, p.discount_value);
 }
 
-/** Melhor preço para o serviço no horário escolhido. */
+/** Melhor preço para o serviço no horário escolhido: menor desconto + valores adicionais do dia/horário. */
 export function bestPrice(promos: Promotion[] | null | undefined, serviceId: string, priceCents: number, startsAt?: string) {
   let best = { price: priceCents, promo: null as Promotion | null };
+  let extra = 0;
+  const extras: Promotion[] = [];
   for (const p of promos ?? []) {
+    if (p.discount_type === "extra") {
+      if (startsAt && promoApplies(p, serviceId, startsAt)) { extra += p.discount_value; extras.push(p); }
+      continue;
+    }
     const ok = startsAt ? promoApplies(p, serviceId, startsAt) : promoCurrent(p) && (!p.service_ids.length || p.service_ids.includes(serviceId));
     if (!ok) continue;
     const v = discountedPrice(p, priceCents);
     if (v < best.price) best = { price: v, promo: p };
   }
-  return best;
+  return { ...best, price: best.price + extra, extra, extras };
 }
 
 export function describeDiscount(p: Promotion) {
   const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   if (p.discount_type === "percent") return `${p.discount_value}% de desconto`;
   if (p.discount_type === "fixed") return `${brl(p.discount_value)} de desconto`;
+  if (p.discount_type === "extra") return `${brl(p.discount_value)} a mais`;
   return `Por apenas ${brl(p.discount_value)}`;
 }
 

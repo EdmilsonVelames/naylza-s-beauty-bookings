@@ -218,6 +218,13 @@
       "when": 1796965037044,
       "tag": "0030_phone_password_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797214272793,
+      "tag": "0031_promotions_extra_charge",
+      "breakpoints": true
     }
   ]
 }

@@ -662,6 +662,9 @@ function Booking() {
           {!usingPkg && service && time && priceOf(service, toIsoSlot(day, time)).promo ? (
             <p className="text-xs text-primary">Promoção aplicada: {priceOf(service, toIsoSlot(day, time)).promo!.title}</p>
           ) : null}
+          {!usingPkg && service && time && priceOf(service, toIsoSlot(day, time)).extra > 0 ? (
+            <p className="text-xs text-muted-foreground">Inclui adicional de {formatBRL(priceOf(service, toIsoSlot(day, time)).extra)} para este dia e horário.</p>
+          ) : null}
         </div>
         <Button disabled={!ready || !clientReady || saving} onClick={continueToCheckout}>
           {isStaff ? (saving ? "Salvando…" : "Criar agendamento") : "Continuar para pagamento"}
