@@ -38,7 +38,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SalonImage } from "@/lib/images";
 import { ProfessionalPhoto } from "@/components/ProfessionalPhoto";
 import { professionalAvatarUrls } from "@/lib/professional-photos.functions";
-import { useServerFn } from "@tanstack/react-start";
 import { PickCalendar, useDaysOff } from "@/components/ScheduleTools";
 import { activePackageFor, useClientPackages } from "@/lib/packages";
 import { useAuth } from "@/hooks/useAuth";

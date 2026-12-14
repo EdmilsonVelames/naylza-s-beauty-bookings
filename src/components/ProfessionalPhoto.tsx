@@ -4,7 +4,7 @@ import { useSalonImageUrl } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
 /** Professional photo: her own account photo when she has one, otherwise the salon-managed photo. */
-export function ProfessionalPhoto({ path, name, className, avatarUrl }: { path?: string | null; name: string; className?: string; avatarUrl?: string | null }) {
+export function ProfessionalPhoto({ path, name, className, avatarUrl }: { path?: string | null; name: string; className?: string; avatarUrl?: string | null | undefined }) {
   const { data: salonUrl } = useSalonImageUrl(avatarUrl ? null : path);
   const url = avatarUrl || salonUrl;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
