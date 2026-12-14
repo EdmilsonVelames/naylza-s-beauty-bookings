@@ -10,6 +10,7 @@ import { useIsStaff } from "@/components/AppShell";
 import { useSalonSettings } from "@/hooks/useSalonSettings";
 import { useServerFn } from "@tanstack/react-start";
 import { PasswordInput } from "@/components/PasswordInput";
+import { Avatar } from "@/lib/avatars";
 import { ClientPackagesEditor } from "@/components/ClientPackagesEditor";
 import { adminDeleteClient, adminUpdateClient, staffCreateClient } from "@/lib/clients.functions";
 
@@ -33,6 +34,7 @@ type Client = {
   name: string;
   phone: string;
   email: string;
+  avatar: string;
   visits: number[];
   services: Record<string, number>;
 };
@@ -58,7 +60,7 @@ function Clientes() {
           .from("appointments")
           .select("user_id, guest_name, guest_phone, starts_at, status, services(name)")
           .neq("status", "cancelled"),
-        supabase.from("profiles").select("id, full_name, phone, email"),
+        supabase.from("profiles").select("id, full_name, phone, email, avatar_url"),
         supabase.from("client_notes").select("*"),
       ]);
       if (appts.error) throw appts.error;
@@ -77,6 +79,7 @@ function Clientes() {
         name: p.full_name || p.email,
         phone: p.phone,
         email: p.email,
+        avatar: p.avatar_url,
         visits: [],
         services: {},
       });
@@ -86,7 +89,7 @@ function Clientes() {
       const key = guest ? `guest:${guest.toLowerCase()}` : a.user_id;
       let c = map.get(key);
       if (!c) {
-        c = { key, userId: null, name: guest, phone: a.guest_phone, email: "", visits: [], services: {} };
+        c = { key, userId: null, name: guest, phone: a.guest_phone, email: "", avatar: "", visits: [], services: {} };
         map.set(key, c);
       }
       if (guest && a.guest_phone) c.phone = a.guest_phone;
@@ -214,10 +217,13 @@ function ClientCard({
   return (
     <div className="surface-card grid gap-3 p-4 md:grid-cols-[1fr_1fr]">
       <div className="space-y-1 text-sm">
+        <div className="flex items-center gap-3">
+        <Avatar path={client.avatar} alt={`Foto de ${client.name || "cliente"}`} className="size-16" />
         <p className="font-display text-xl">
           {client.name || "Sem nome"}
           {!client.userId ? <span className="ml-2 text-xs text-muted-foreground">(sem cadastro)</span> : null}
         </p>
+        </div>
         {client.userId ? <ClientDepositSelect userId={client.userId} /> : null}
         <p>
           <span className="text-muted-foreground">Telefone: </span>

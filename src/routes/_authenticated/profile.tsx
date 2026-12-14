@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/PasswordInput";
 import { useServerFn } from "@tanstack/react-start";
 import { changeMyPassword } from "@/lib/account.functions";
+import { Avatar, uploadAvatar } from "@/lib/avatars";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -31,6 +32,7 @@ function Profile() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const { data } = useQuery({
     queryKey: ["profile"],
@@ -43,7 +45,7 @@ function Profile() {
         .eq("id", userData.user.id)
         .maybeSingle();
       if (error) throw error;
-      return data ?? { id: userData.user.id, full_name: "", phone: "", email: userData.user.email ?? "" };
+      return data ?? { id: userData.user.id, full_name: "", phone: "", email: userData.user.email ?? "", avatar_url: "" };
     },
   });
 
@@ -72,6 +74,25 @@ function Profile() {
     queryClient.invalidateQueries({ queryKey: ["my-phone"] });
   }
 
+  async function changePhoto(file: File | undefined) {
+    if (!file || !data) return;
+    if (!file.type.startsWith("image/")) { toast.error("Escolha uma foto."); return; }
+    if (file.size > 5 * 1024 * 1024) { toast.error("A foto pode ter até 5 MB."); return; }
+    setUploading(true);
+    try {
+      const path = await uploadAvatar(file, data.id);
+      const { error } = await supabase.from("profiles").update({ avatar_url: path }).eq("id", data.id);
+      if (error) throw error;
+      if (data.avatar_url) void supabase.storage.from("avatars").remove([data.avatar_url]);
+      toast.success("Foto atualizada.");
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    } catch {
+      toast.error("Não foi possível enviar a foto.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) { toast.error("Não foi possível sair. Tente novamente."); return; }
@@ -88,6 +109,16 @@ function Profile() {
       </div>
 
       <div className="surface-card space-y-4 p-6">
+        <div className="flex items-center gap-4">
+          <Avatar path={data?.avatar_url} alt="Sua foto" className="size-20" />
+          <div className="space-y-1">
+            <Label htmlFor="foto" className="inline-flex cursor-pointer rounded-md border border-input px-3 py-2 text-sm">
+              {uploading ? "Enviando…" : data?.avatar_url ? "Trocar foto" : "Colocar foto"}
+            </Label>
+            <input id="foto" type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={(e) => { void changePhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            <p className="text-xs text-muted-foreground">Ajuda o salão a saber quem é você.</p>
+          </div>
+        </div>
         <div className="space-y-1.5">
           <Label htmlFor="nome">Nome</Label>
           <Input id="nome" value={fullName} onChange={(e) => setFullName(e.target.value)} />

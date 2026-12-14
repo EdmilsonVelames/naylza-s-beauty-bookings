@@ -1,3 +1,4 @@
+import { Avatar } from "@/lib/avatars";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -93,7 +94,7 @@ function AdminSchedule() {
       if (blocks.error) throw blocks.error;
       const ids = [...new Set((appts.data ?? []).map((a) => a.user_id))];
       const { data: profs, error: profError } = ids.length
-        ? await supabase.from("profiles").select("id, full_name, phone, email").in("id", ids)
+        ? await supabase.from("profiles").select("id, full_name, phone, email, avatar_url").in("id", ids)
         : { data: [] };
       if (profError) throw profError;
       const byId = new Map((profs ?? []).map((p) => [p.id, p]));
@@ -104,6 +105,7 @@ function AdminSchedule() {
             ...a,
             clientName: a.guest_name || p?.full_name || p?.email || "Cliente",
             clientPhone: a.guest_phone || p?.phone || "",
+            clientAvatar: p?.avatar_url ?? "",
           };
         }),
         blocks: blocks.data ?? [],
@@ -249,6 +251,7 @@ function AdminSchedule() {
                     minute: "2-digit",
                   })}
                 </span>
+                <Avatar path={a.clientAvatar} alt={`Foto de ${a.clientName}`} />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">
                     {a.services?.name}
@@ -296,7 +299,7 @@ function ConfirmedList({
           .in("status", ["confirmed", "paid"])
           .gte("starts_at", start.toISOString())
           .order("starts_at"),
-        supabase.from("profiles").select("id, full_name, phone, email"),
+        supabase.from("profiles").select("id, full_name, phone, email, avatar_url"),
       ]);
       if (appts.error) throw appts.error;
       if (profs.error) throw profs.error;
@@ -357,6 +360,7 @@ function ConfirmedList({
                       <span className="font-display text-xl">
                         {new Date(a.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                       </span>
+                      <Avatar path={a.client?.avatar_url} alt={`Foto de ${a.guest_name || a.client?.full_name || "cliente"}`} className="size-10" />
                       <div className="min-w-0 flex-1">
                         <p className="font-medium">
                           {a.services?.name}
@@ -410,7 +414,7 @@ export function PendingDeposits() {
           .eq("status", "pending")
           .gte("starts_at", new Date().toISOString())
           .order("starts_at"),
-        supabase.from("profiles").select("id, full_name, phone, email"),
+        supabase.from("profiles").select("id, full_name, phone, email, avatar_url"),
       ]);
       if (appts.error) throw appts.error;
       if (profs.error) throw profs.error;
