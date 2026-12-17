@@ -1,5 +1,11 @@
 # Auditoria do sistema
 
+## Correção de agendamentos
+- [x] Permitir à administradora corrigir procedimento e valor, preservando pagamentos.
+- [x] Conferir a edição no computador e celular com respostas simuladas, recusa real a cliente sem permissão e testes dos limites entre horários.
+- [ ] Conferir salvamento de uma correção real — depende de um atendimento escolhido pela administradora; nenhum atendimento real foi modificado nos testes.
+- [ ] Investigar o horário anterior bloqueado — aguarda profissional, data e horários informados pela dona.
+
 ## Fotos das profissionais
 - [x] Adicionar foto gerenciada pela administradora, separada da foto privada da conta.
 - [x] Mostrar foto e nome na escolha da profissional no agendamento.

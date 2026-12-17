@@ -1,4 +1,5 @@
 import { Avatar } from "@/lib/avatars";
+import { AppointmentEditor } from "@/components/AppointmentEditor";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -266,6 +267,9 @@ function AdminSchedule() {
                   Pago {formatBRL(a.paid_cents)} de {formatBRL(a.total_cents)}
                 </span>
                 {isAdmin ? (
+                  <AppointmentEditor appointment={a} />
+                ) : null}
+                {isAdmin ? (
                   <Button size="icon" variant="ghost" aria-label="Excluir agendamento" onClick={() => deleteAppointment(a.id, a.clientName)}>
                     <Trash2 className="size-4" />
                   </Button>
@@ -295,7 +299,7 @@ function ConfirmedList({
       const [appts, profs] = await Promise.all([
         supabase
           .from("appointments")
-          .select("id, user_id, professional_id, starts_at, total_cents, paid_cents, status, format_name, guest_name, guest_phone, services(name, duration_min), professionals(name)")
+          .select("id, user_id, service_id, professional_id, starts_at, total_cents, paid_cents, status, format_name, guest_name, guest_phone, services(name, duration_min), professionals(name)")
           .in("status", ["confirmed", "paid"])
           .gte("starts_at", start.toISOString())
           .order("starts_at"),
@@ -376,6 +380,9 @@ function ConfirmedList({
                         {rest > 0 ? `Falta ${formatBRL(rest)}` : "Totalmente pago"}
                       </span>
                       {onDelete ? (
+                        <AppointmentEditor appointment={a} />
+                      ) : null}
+                      {onDelete ? (
                         <Button size="icon" variant="ghost" aria-label="Excluir agendamento" onClick={() => onDelete(a.id, a.guest_name || a.client?.full_name || "Cliente")}>
                           <Trash2 className="size-4" />
                         </Button>
@@ -401,6 +408,7 @@ const MANUAL_METHODS: Record<string, string> = {
 
 export function PendingDeposits() {
   const qc = useQueryClient();
+  const { data: isAdmin } = useIsAdmin();
   const [method, setMethod] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
   const { data = [] } = useQuery({
@@ -410,7 +418,7 @@ export function PendingDeposits() {
       const [appts, profs] = await Promise.all([
         supabase
           .from("appointments")
-          .select("id, user_id, starts_at, total_cents, guest_name, format_name, services(name), professionals(name)")
+          .select("id, user_id, service_id, professional_id, starts_at, total_cents, paid_cents, guest_name, format_name, services(name), professionals(name)")
           .eq("status", "pending")
           .gte("starts_at", new Date().toISOString())
           .order("starts_at"),
@@ -470,6 +478,7 @@ export function PendingDeposits() {
                 <option key={k} value={k}>{v}</option>
               ))}
             </select>
+            {isAdmin ? <AppointmentEditor appointment={a} /> : null}
             <Button size="sm" disabled={busyId === a.id} onClick={() => confirm(a.id)}>
               Confirmar sinal recebido
             </Button>

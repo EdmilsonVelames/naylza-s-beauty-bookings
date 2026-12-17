@@ -239,6 +239,13 @@
       "when": 1797273446739,
       "tag": "0033_professional_booking_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797528489339,
+      "tag": "0034_admin_edit_appointment",
+      "breakpoints": true
     }
   ]
 }

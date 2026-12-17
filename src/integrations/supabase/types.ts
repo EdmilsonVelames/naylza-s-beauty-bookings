@@ -884,6 +884,15 @@ export type Database = {
       }
       deposit_percent_for: { Args: { _user_id: string }; Returns: number }
       deposit_required_for: { Args: { _user_id: string }; Returns: boolean }
+      edit_appointment: {
+        Args: {
+          _appointment: string
+          _format?: string
+          _service: string
+          _total: number
+        }
+        Returns: undefined
+      }
       finalize_provider_payment: {
         Args: {
           _amount: number
