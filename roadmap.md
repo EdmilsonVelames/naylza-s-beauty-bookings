@@ -4,7 +4,9 @@
 - [x] Permitir à administradora corrigir procedimento e valor, preservando pagamentos.
 - [x] Conferir a edição no computador e celular com respostas simuladas, recusa real a cliente sem permissão e testes dos limites entre horários.
 - [ ] Conferir salvamento de uma correção real — depende de um atendimento escolhido pela administradora; nenhum atendimento real foi modificado nos testes.
-- [ ] Investigar o horário anterior bloqueado — aguarda profissional, data e horários informados pela dona.
+- [x] Identificar que a duração do procedimento anterior impedia encaixes antes de uma reserva.
+- [x] Liberar encaixes anteriores apenas para administradora, com aviso e confirmação; conferir os horários 07:00, 07:30, 08:00 e 08:30 na tela com reservas simuladas, proteção das clientes e bloqueios manuais, e a regra real de conflito.
+- [ ] Conferir criação real de um encaixe como administradora — nenhum atendimento real foi criado nos testes.
 
 ## Fotos das profissionais
 - [x] Adicionar foto gerenciada pela administradora, separada da foto privada da conta.

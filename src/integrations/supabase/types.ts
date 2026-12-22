@@ -848,6 +848,14 @@ export type Database = {
           starts_at: string
         }[]
       }
+      booking_intervals: {
+        Args: { _from: string; _professional: string; _to: string }
+        Returns: {
+          blocked: boolean
+          ends_at: string
+          starts_at: string
+        }[]
+      }
       claim_balance_checkout: {
         Args: { _appointment: string }
         Returns: {
@@ -964,6 +972,16 @@ export type Database = {
           _method: string
         }
         Returns: undefined
+      }
+      reservation_conflict: {
+        Args: {
+          _allow_earlier: boolean
+          _busy_end: string
+          _busy_start: string
+          _finish: string
+          _start: string
+        }
+        Returns: boolean
       }
       schedule_package_followups: {
         Args: { _appointment: string }

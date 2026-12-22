@@ -19,12 +19,11 @@ import {
   formatDayLabel,
   hoursFor,
   minutesOf,
-  overlaps,
   sameDayRange,
   saveDraft,
   toIsoSlot,
-  type Busy,
 } from "@/lib/salon";
+import { bookingSlotState, type BookingInterval } from "@/lib/booking-slots";
 import { useSalonSettings } from "@/hooks/useSalonSettings";
 import { bestPrice } from "@/lib/promotions";
 import { cn } from "@/lib/utils";
@@ -195,11 +194,11 @@ function Booking() {
     queryKey: ["slots", professionalId, day.toDateString()],
     enabled: Boolean(professionalId),
     refetchInterval: 30_000,
-    queryFn: async (): Promise<Busy[]> => {
+    queryFn: async (): Promise<BookingInterval[]> => {
       const { start, end } = sameDayRange(day);
-      const { data, error } = await supabase.rpc("booking_busy", { _professional: professionalId, _from: start, _to: end });
+      const { data, error } = await supabase.rpc("booking_intervals", { _professional: professionalId, _from: start, _to: end });
       if (error) throw error;
-      return (data ?? []).map((interval) => ({ start: Date.parse(interval.starts_at), end: Date.parse(interval.ends_at) }));
+      return (data ?? []).map((interval) => ({ start: Date.parse(interval.starts_at), end: Date.parse(interval.ends_at), blocked: interval.blocked }));
     },
   });
 
@@ -256,6 +255,9 @@ function Booking() {
 
   async function createForClient() {
     if (!service || !professional || !time) return;
+    const selected = bookingSlotState(Date.parse(toIsoSlot(day, time)), service.duration_min, busy ?? [], isAdmin);
+    if (selected.taken) { toast.error("Este horário está ocupado. Escolha outro."); return; }
+    if (selected.overlap && !window.confirm("Este encaixe começa antes de outro atendimento, mas a duração dos dois se sobrepõe. Deseja criar mesmo assim?")) return;
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
     setSaving(true);
@@ -606,7 +608,7 @@ function Booking() {
                 const ts = new Date(toIsoSlot(day, h)).getTime();
                 const duration = service.duration_min;
                 const fitsInDay = (professional?.allow_past_closing ?? hours?.allow_past_closing ?? true) || minutesOf(h) + duration <= closeMinutes;
-                const taken = overlaps(ts, duration, busy ?? []);
+                const { taken, overlap } = bookingSlotState(ts, duration, busy ?? [], isAdmin);
                 const disabled = loadingBusy || loadingDaysOff || Boolean(busyError || daysOffError) || isDayOff || taken || ts < Date.now() || !fitsInDay;
                 return (
                   <button
@@ -620,6 +622,7 @@ function Booking() {
                     )}
                   >
                     {h}
+                    {overlap && !disabled ? <span className="block text-[10px] text-muted-foreground">Encaixe</span> : null}
                   </button>
                 );
               })}
@@ -630,8 +633,7 @@ function Booking() {
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              Só aparecem livres os horários com {service.duration_min} min completos para{" "}
-              {service.name}.
+              {isAdmin ? "Horários anteriores ficam disponíveis para encaixe. Os marcados como Encaixe avançam sobre o próximo atendimento e exigem sua confirmação. Horários já ocupados e bloqueios manuais continuam indisponíveis." : `Só aparecem livres os horários com ${service.duration_min} min completos para ${service.name}.`}
             </p>
           </>
         )}
